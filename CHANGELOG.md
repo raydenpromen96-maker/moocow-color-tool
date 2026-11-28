@@ -2,7 +2,19 @@
 
 All notable changes to MooCow Mini Color Mixing Tool are documented here.
 
-## [Unreleased] - spectral engine v5
+## [5.0.0] - 2026-11-28
+
+The Chinese, English and Japanese workbench includes all 193 solid RAL CLASSIC
+shades. It excludes the six luminous shades and the other 17 effect finishes.
+Each solid shade has a recipe using the 14 stocked colorants, six batch volume
+options, a plain-text export and a dual-model simulation result.
+
+At 100 mL, both models met the colour and hiding targets in at least 95% of
+8,192 trials for 30 shades at ΔE00≤3 and 75 at ΔE00≤6. The trials assumed
+independent weighing errors of ±0.02 g and effective tint strength variation of
+±5% per colorant. Actual dry-film accuracy has yet to be measured.
+
+## Spectral engine development included in 5.0.0
 
 ### Added
 
@@ -57,7 +69,7 @@ All notable changes to MooCow Mini Color Mixing Tool are documented here.
   Clariant CN batches and must be replaced by measured 45-card calibration
   before any production use.
 
-## [Unreleased] - 2026-07-15
+## Calibration and density work included in 5.0.0 - 2026-07-15
 
 ### Added
 
