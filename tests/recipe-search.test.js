@@ -268,3 +268,19 @@ test('search skips supports that cannot fit the minimum dose', () => {
   assert.equal(candidates.length, 3);
   for (const { recipe } of candidates) assert.deepEqual(Object.values(recipe), [3]);
 });
+
+test('joint dose refinement crosses a boundary that blocks every two-pigment transfer', () => {
+  const seed = { A: 40, B: 30, C: 36 };
+  const optimum = { A: 41, B: 31, C: 34 };
+  const evaluate = recipe => {
+    const distance = ['A', 'B', 'C'].reduce((total, code) => total + Math.abs((recipe[code] || 0) - optimum[code]), 0);
+    // The measured axis in this synthetic objective stays in bounds only when
+    // A and B increase together. The legal gain then comes equally from C.
+    return { score: distance + (recipe.A - recipe.B === 10 ? 0 : 1000) };
+  };
+  const candidate = { recipe: seed, metrics: evaluate(seed), score: evaluate(seed).score };
+  const [result] = RecipeSearch.refineGridCandidates([candidate], ['A', 'B', 'C'], evaluate, {});
+  assert.deepEqual(result.recipe, optimum);
+  assert.equal(result.score, 0);
+  assert.deepEqual(seed, { A: 40, B: 30, C: 36 });
+});

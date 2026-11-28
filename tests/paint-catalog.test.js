@@ -41,10 +41,12 @@ test('paint catalog exports immutable raw pigment data and the six exact presets
 test('mixable targets exclude the ten effect finishes shown only in the full catalogue', () => {
   const targets = PaintCatalog.buildMixableTargets(qtcCatalogue);
   const codes = new Set(targets.map(target => target.code));
-  assert.equal(codes.size, 206);
+  assert.equal(codes.size, 193);
   assert.ok(Object.isFrozen(targets));
   assert.deepEqual(qtcCatalogue.colors.filter(color => !codes.has(color.code)).map(color => color.code).sort(),
-    ['1026', '2005', '2007', '3024', '3026', '6035', '6036', '6038', '9006', '9007']);
+    ['1026', '1035', '1036', '2005', '2007', '2013', '3024', '3026', '3032', '3033',
+      '4011', '4012', '5025', '5026', '6035', '6036', '6038', '7048', '8029', '9006', '9007', '9022', '9023']);
+  assert.ok(codes.has('5022')); // Night blue is a solid; Pearl night blue (5026) is a different finish.
 });
 
 test('buildTargets preserves QTC target data and attaches only the exact six presets', () => {

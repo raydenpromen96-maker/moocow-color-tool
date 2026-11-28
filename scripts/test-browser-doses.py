@@ -35,7 +35,9 @@ def test_workflow():
         select = page.locator("#ralSelect")
         volume = page.locator("#volumeSelect")
         assert select.input_value() == "RAL 1021"
-        assert select.locator("option").count() == 207  # 206 targets and one prompt
+        assert select.locator("option").count() == 194  # 193 mixable targets and one prompt
+        assert select.locator('option[value=""]').is_disabled()
+        assert page.locator("#targetColorArea #currentHex").count() == 1
 
         pending = page.locator("#includePendingPurchase")
         assert not pending.is_checked()
@@ -43,6 +45,12 @@ def test_workflow():
         page.locator("#generateRecipeBtn").click()
         candidates = page.locator("[data-candidate-id]")
         assert candidates.count() == 3
+        select.evaluate("s => { s.value=''; s.dispatchEvent(new Event('change')); }")
+        assert select.input_value() == page.locator("#currentRalCode").inner_text() == "RAL 6010"
+        assert page.locator("#mixedColorArea").evaluate(
+            "area => area.style.backgroundColor === 'rgb(' + document.querySelector('#mixedHex').textContent"
+            ".slice(1).match(/../g).map(x => parseInt(x, 16)).join(', ') + ')'"
+        )
         for button in candidates.all():
             button.click()
             assert "G36" not in masses(page)
@@ -82,6 +90,8 @@ def test_workflow():
         for language in ("en", "ja", "zh"):
             page.locator(f".lang-btn[data-lang='{language}']").click()
             text = exported_recipe(page)
+            assert "50 mL" in text and "106.00 g/L" in text
+            assert "P:B" not in text
             lab_origin = {"zh": "历史图片", "ja": "過去の画像", "en": "historical images"}[language]
             assert lab_origin in text
             assert lab_origin in page.locator("[data-i18n='disclaimer_text']").inner_text()
@@ -108,11 +118,19 @@ def test_workflow():
         volume.select_option("5l")
         assert masses(page) == {code: dose * 5 for code, dose in adjusted.items()}
         assert candidates.count() == 0
+        for language, source in (("en", "Manual recipe"), ("ja", "手動配合"), ("zh", "手动配方")):
+            page.locator(f".lang-btn[data-lang='{language}']").click()
+            text = exported_recipe(page)
+            assert source in text and "111.30 g/L" in text and "5 L" in text
+            assert "106g/L" not in text and "P:B" not in text
 
         page.locator("#resetFormulaBtn").click()
         volume.select_option("20l")
         assert masses(page) == {}
+        assert page.locator("#mixedHex").inner_text() == "—"
+        assert page.locator("#copyRecipeBtn").is_disabled() and page.locator("#exportRecipeBtn").is_disabled()
         page.locator("#sliderW064").fill("0.01")
+        assert page.locator("#exportRecipeBtn").is_enabled() and page.locator("#copyRecipeBtn").is_enabled()
         page.locator("#sliderG36").fill("1")
         assert "含待采购色浆，仅供模拟" in exported_recipe(page)
         volume.select_option("50ml")
@@ -122,6 +140,7 @@ def test_workflow():
         assert masses(page)["W064"] == Decimal("0.01")
         select.select_option("RAL 9005")
         assert masses(page) == {"BK7H": Decimal("2120")}
+        assert "配方来源: 预设配方" in exported_recipe(page)
         assert not errors, errors
         browser.close()
 

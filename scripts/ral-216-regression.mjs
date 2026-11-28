@@ -13,8 +13,8 @@ import qtcCatalogue from '../src/qtc-ral-classic.js';
 const EXPECTED_INPUT_SHA256 = '8d34f1e17067729d94566eb9778af14d91ee28b0b2ab850bae549e5f5de2aa64';
 const EXPECTED_COLOURS_SHA256 = 'f0eb5cdb548976d570c04e78c920e4b6f4b307d7398dfbaedb99af7d5a04ccc7';
 // Whole-catalog deterministic regression using the default 14 stocked colorants.
-// The user-facing paired comparison covers the 206 selectable targets.
-const EXPECTED_OUTPUT_SHA256 = 'fc3c3393a0b422c4ce61b50966460096821db947a05a7e7d273a0b9e6b8dbff3';
+// The user-facing comparison covers the 193 solid shades.
+const EXPECTED_OUTPUT_SHA256 = '37239f1eec2586b31d9d6b039eb5ab6873aebf5c85327d2e671aa473cb40c8f0';
 const RECORD_MODE = process.argv.includes('--record');
 
 function sha256(value) {

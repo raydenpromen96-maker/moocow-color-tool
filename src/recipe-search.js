@@ -358,6 +358,46 @@
     return { catalog: options, seeds, evaluate, policy };
   }
 
+  // Along a hiding or substrate boundary, adjusting just two colorants can make
+  // every neighbouring blend infeasible. Search simultaneous transfers while
+  // retaining this candidate's pigments and exact total. Limit work to blends
+  // of three or four pigments, four grid cells per pigment, and four sweeps.
+  function refineJointDoses(candidate, evaluate, catalog, resolved, mayReplace) {
+    const active = Object.keys(candidate.recipe).sort(compareText);
+    if (active.length < 3 || active.length > 4) return candidate;
+    let best = candidate;
+    for (let sweep = 0; sweep < 4; sweep += 1) {
+      let next = best;
+      const trial = {};
+      const visit = (index, balance) => {
+        const code = active[index];
+        const last = index === active.length - 1;
+        const minimum = last ? -balance : -4;
+        const maximum = last ? -balance : 4;
+        if (minimum < -4 || maximum > 4) return;
+        const currentCells = Math.round(best.recipe[code] / resolved.gridGpl);
+        for (let change = minimum; change <= maximum; change += 1) {
+          const cells = currentCells + change;
+          if (cells < resolved.minCells) continue;
+          trial[code] = cells * resolved.gridGpl;
+          if (!last) {
+            visit(index + 1, balance + change);
+            continue;
+          }
+          const metrics = evaluate({ ...trial }, catalog);
+          const score = metricScore(metrics);
+          if (score < candidateScore(next) && mayReplace(best.metrics, metrics)) {
+            next = { ...best, recipe: { ...trial }, metrics, score };
+          }
+        }
+      };
+      visit(0, 0);
+      if (next === best) break;
+      best = next;
+    }
+    return best;
+  }
+
   // Work directly in integer dose cells. Reprojecting a legal blend would add the
   // minimum dose a second time and move a small, high-strength tint off its optimum.
   function refineGridCandidates(candidates, catalog, evaluate, policy, mayReplace = () => true) {
@@ -403,10 +443,15 @@
     });
     // Another start may cross the leader's rounded score while having a slightly
     // higher exact colour difference. Apply the same acceptance check to that swap.
-    const leader = incumbents[0];
-    return selectDiverseCandidates([...incumbents, ...polished.filter(candidate =>
-      compareCandidates(candidate, leader) > 0 || mayReplace(leader.metrics, candidate.metrics)
-    )], resolved);
+    function selectImprovements(current, alternatives) {
+      const leader = current[0];
+      return selectDiverseCandidates([...current, ...alternatives.filter(candidate =>
+        compareCandidates(candidate, leader) > 0 || mayReplace(leader.metrics, candidate.metrics)
+      )], resolved);
+    }
+    const selected = selectImprovements(incumbents, polished);
+    return selectImprovements(selected, selected.map(candidate =>
+      refineJointDoses(candidate, evaluate, catalog, resolved, mayReplace)));
   }
 
   function searchCandidates(options, seeds, evaluate, policy) {

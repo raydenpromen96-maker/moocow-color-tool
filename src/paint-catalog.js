@@ -55,8 +55,14 @@
     })));
   }
 
-  // Conventional pastes cannot reproduce the fluorescent, pearlescent or metallic effect.
-  const EFFECT_CODES = new Set(['1026', '2005', '2007', '3024', '3026', '6038', '6035', '6036', '9006', '9007']);
+  // RAL CLASSIC includes 6 luminous, 15 pearlescent and 2 other effect finishes.
+  // Use stable codes: the frozen QTC data has no English name for pearl grey 7048.
+  const EFFECT_CODES = new Set([
+    '1026', '2005', '2007', '3024', '3026', '6038',
+    '1035', '1036', '2013', '3032', '3033', '4011', '4012', '5025', '5026',
+    '6035', '6036', '7048', '8029', '9022', '9023',
+    '9006', '9007'
+  ]);
 
   function buildMixableTargets(qtcCatalogue) {
     return Object.freeze(buildTargets(qtcCatalogue).filter(target => !EFFECT_CODES.has(target.code)));

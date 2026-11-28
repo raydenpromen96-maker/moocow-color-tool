@@ -166,12 +166,12 @@
       <div class="w-full h-36 md:h-64 overflow-hidden shadow-inner flex relative border-b border-[#dfe7df]">
         <!-- 目标色 -->
         <div id="targetColorArea" class="w-1/2 h-full bg-gray-200 transition-colors duration-500 relative group">
-          <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-slate-800 px-2.5 py-1 rounded text-[11px] font-black shadow-sm" id="currentRalCode">RAL ----</div>
+          <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-slate-800 px-2.5 py-1 rounded text-[11px] font-black shadow-sm"><span id="currentRalCode">RAL ----</span> <span id="currentHex" class="font-mono">—</span></div>
           <div class="absolute bottom-3 left-3 bg-dark/55 backdrop-blur text-white text-[10px] px-2 py-1 rounded">目标色 Target</div>
         </div>
         <!-- 混合色 (实时预览) -->
         <div id="mixedColorArea" class="w-1/2 h-full bg-white transition-colors duration-100 relative border-l border-white/20">
-          <div class="absolute top-3 right-3 bg-dark/55 backdrop-blur-sm text-white px-2.5 py-1 rounded text-[11px] font-mono font-bold shadow-sm" id="currentHex">#000000</div>
+          <div class="absolute top-3 right-3 bg-dark/55 backdrop-blur-sm text-white px-2.5 py-1 rounded text-[11px] font-mono font-bold shadow-sm" id="mixedHex">—</div>
           <div class="absolute bottom-3 right-3 bg-dark/55 backdrop-blur text-white text-[10px] px-2 py-1 rounded">混合色 Mixed</div>
         </div>
       </div>
@@ -203,9 +203,9 @@
         <div class="flex items-center gap-2">
           <label class="text-[10px] font-semibold text-slate-400" data-i18n="volume_selection">基料容量:</label>
           <select id="volumeSelect" class="min-h-9 bg-[#f8faf7] text-sm font-semibold px-2 py-1.5 rounded border border-[#cfdcd3] outline-none focus:ring-2 focus:ring-primary/30 text-slate-700">
-            <option value="50ml">50 ML</option>
-            <option value="100ml">100 ML</option>
-            <option value="500ml">500 ML</option>
+            <option value="50ml">50 mL</option>
+            <option value="100ml">100 mL</option>
+            <option value="500ml">500 mL</option>
             <option value="1l" selected>1 L</option>
             <option value="5l">5 L</option>
             <option value="20l">20 L</option>
@@ -216,23 +216,17 @@
       <div class="grid grid-cols-2 gap-4">
         <div class="metric-slab">
           <span class="text-[10px] font-semibold text-slate-400 mb-1" data-i18n="total_pigment_weight">总颜料重量</span>
-          <div class="flex flex-col items-start gap-1 sm:flex-row sm:items-end">
+          <div class="flex flex-col items-start gap-1">
             <strong class="text-2xl font-black text-primary font-mono leading-none" id="totalPigmentWeight">0.0g</strong>
-            <span id="scoopEstimate" class="whitespace-nowrap text-[10px] text-[#3d7569] font-semibold sm:mb-0.5">(约0勺)</span>
-            <span id="totalPigmentVolume" class="whitespace-nowrap text-[10px] text-slate-500 font-semibold sm:mb-0.5">≈0.00mL 湿体积</span>
+            <span id="totalPigmentVolume" class="text-[10px] leading-tight text-slate-500 font-semibold">≈0.00mL 湿体积</span>
           </div>
         </div>
         <div class="metric-slab">
           <span class="text-[10px] font-semibold text-slate-400 mb-1" data-i18n="per_liter_usage">每升用量</span>
-          <strong class="text-2xl font-black text-slate-700 font-mono leading-none" id="perLiterAmount">0.0g</strong>
+          <strong class="text-2xl font-black text-slate-700 font-mono leading-none" id="perLiterAmount">0.00 g/L</strong>
         </div>
       </div>
       
-      <div class="metric-slab flex-row justify-between items-center">
-        <span class="text-[11px] font-semibold text-slate-500" data-i18n="mixing_ratio">混合比例 P:B</span>
-        <strong class="text-lg font-black text-accent font-mono leading-none" id="mixingRatio">0 : 100</strong>
-      </div>
-
       <div id="simulationReport" class="bg-dark text-white rounded-lg p-3 border border-[#273a35] space-y-3">
         <div class="flex items-center justify-between gap-3">
           <span class="min-w-0 text-[10px] font-semibold text-slate-300" data-i18n="simulation_title">黑白基材模型估算</span>
@@ -324,10 +318,10 @@
           </div>
           
           <div class="flex gap-2">
-            <button id="copyRecipeBtn" class="flex-1 min-h-10 py-3 bg-white/10 rounded-lg font-semibold text-sm hover:bg-white/20 transition flex justify-center items-center gap-2 border border-white/10 active:scale-95">
+            <button id="copyRecipeBtn" disabled class="flex-1 min-h-10 py-3 bg-white/10 rounded-lg font-semibold text-sm hover:bg-white/20 transition flex justify-center items-center gap-2 border border-white/10 active:scale-95 disabled:opacity-50">
               <i class="fa fa-copy"></i><span data-i18n="copy_recipe">复制</span>
             </button>
-            <button id="exportRecipeBtn" class="flex-1 min-h-10 py-3 bg-primary rounded-lg font-semibold text-sm hover:bg-[#1f5b50] transition flex justify-center items-center gap-2 active:scale-95">
+            <button id="exportRecipeBtn" disabled class="flex-1 min-h-10 py-3 bg-primary rounded-lg font-semibold text-sm hover:bg-[#1f5b50] transition flex justify-center items-center gap-2 active:scale-95 disabled:opacity-50">
               <i class="fa fa-download"></i><span data-i18n="export_recipe">导出</span>
             </button>
           </div>
@@ -361,9 +355,9 @@
      * ==========================================
      */
     const TRANSLATIONS = {
-      zh: { subtitle: "智能调色助手", disclaimer_title: "黑底遮盖模拟引擎", disclaimer_text: "默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。", target_color_selection: "目标颜色选择", ral_search_label: "RAL代码搜索", ral_search_placeholder: "输入代码或颜色名", ral_select_label: "RAL快速选择", select_ral_code: "选择RAL代码", current_ral: "当前RAL:", color_value: "颜色值:", paint_weight_adjustment: "颜料重量调节", volume_selection: "基料容量:", volume_hint: "(切换容量自动换算重量)", paint_ratio: "混合详情", total_pigment_weight: "总颜料重量: ", varnish_usage: "基料用量: ", per_liter_usage: "每升用量: ", mixing_ratio: "混合比例: P:B = ", add_formula: "微调 (+5%)", reset_formula: "清空颜料", recommended_recipes: "推荐配方库 (点击加载)", package_preview_export: "预览与导出", export_recipe: "导出 TXT", copy_recipe: "复制配方", share_recipe: "快捷分享", recipe_includes_title: "配方包含", generate_recipe: "生成AI候选配方", ral_palette: "RAL 颜色全集", simulation_title: "黑底模型估算", delta_e_label: "两遍模型色差", single_coat_label: "一遍黑底", double_coat_label: "两遍黑底", candidate_section: "模型候选", candidate_label: "候选", candidate_two_coat: "两遍模型 dE", candidate_active: "活性色浆", candidate_min_dose: "当前容量最小剂量", candidate_stability: "两遍遮盖 / 黑白底差", candidate_risk: "模型分歧/风险", candidate_risk_low: "模型低风险", candidate_risk_medium: "模型边界", candidate_risk_high: "模型高风险", candidate_policy: "临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；候选优先满足两遍遮盖≥96%、黑白底差≤3；非设备或物理准确度验证。" },
-      en: { subtitle: "Smart Mixing Assistant", disclaimer_title: "Black-Substrate Hiding Engine", disclaimer_text: "The default model uses 14 stocked colorants in clear base over black, applied in two coats. Their Lab references were transcribed from historical images. The measurement conditions are undocumented. Optional PG36 uses a GOLDEN masstone Lab reference. Check the result on a dry drawdown from the current lot.", target_color_selection: "Target Color", ral_search_label: "RAL Search", ral_search_placeholder: "Search code or name", ral_select_label: "Quick Selection", select_ral_code: "Select RAL Code", current_ral: "Current RAL:", color_value: "HEX Value:", paint_weight_adjustment: "Pigment Adjustment", volume_selection: "Base Volume:", volume_hint: "(Auto recalculate weights)", paint_ratio: "Mix Details", total_pigment_weight: "Total Pigment: ", varnish_usage: "Base Usage: ", per_liter_usage: "Per Liter: ", mixing_ratio: "Ratio: P:B = ", add_formula: "Fine-tune (+5%)", reset_formula: "Clear", recommended_recipes: "Recommended Recipes", package_preview_export: "Export & Preview", export_recipe: "Export TXT", copy_recipe: "Copy Recipe", share_recipe: "Share", recipe_includes_title: "Recipe Content", generate_recipe: "Generate AI Candidate", ral_palette: "RAL Palette", simulation_title: "Black-Substrate Model", delta_e_label: "Two-coat model dE", single_coat_label: "One coat", double_coat_label: "Two coats", candidate_section: "Model candidates", candidate_label: "Candidate", candidate_two_coat: "Two-coat model dE", candidate_active: "Active colorants", candidate_min_dose: "Minimum current-volume dose", candidate_stability: "Two-coat hiding / substrate shift", candidate_risk: "Model disagreement/risk", candidate_risk_low: "Lower model risk", candidate_risk_medium: "Model boundary", candidate_risk_high: "High model risk", candidate_policy: "Temporary uncalibrated model policy: 106g/L total, 0.5g/L grid, >=1.0g/L active, max4; recommendations prefer >=96% two-coat hiding and <=3 substrate shift; not verified for physical accuracy." },
-      ja: { subtitle: "スマート調色システム", disclaimer_title: "黒下地隠蔽シミュレーション", disclaimer_text: "標準の試算では、在庫の14色を透明ベースに調色し、黒下地に二層塗装します。14色の Lab 参考値は過去の画像から転記され、測定条件は記録されていません。未購入の PG36 には GOLDEN の原色 Lab を使用します。現行ロットの乾燥塗膜で調色結果を確認してください。", target_color_selection: "ターゲット色", ral_search_label: "RAL検索", ral_search_placeholder: "コードまたは色名", ral_select_label: "クイック選択", select_ral_code: "RALコードを選択", current_ral: "現在のRAL:", color_value: "カラー值:", paint_weight_adjustment: "顔料重量调整", volume_selection: "ベース容量:", volume_hint: "(容量変更で重量を再计算)", paint_ratio: "混合详细", total_pigment_weight: "総顔料重量: ", varnish_usage: "ベース材: ", per_liter_usage: "1L当たり: ", mixing_ratio: "混合比: P:B = ", add_formula: "微调整 (+5%)", reset_formula: "クリア", recommended_recipes: "推奨配合", package_preview_export: "保存とプレビュー", export_recipe: "TXT保存", copy_recipe: "コピー", share_recipe: "共有", recipe_includes_title: "内容", generate_recipe: "AI候補配合を生成", ral_palette: "RALパレット", simulation_title: "黒下地モデル", delta_e_label: "二層モデル色差", single_coat_label: "一層黒下地", double_coat_label: "二層黒下地", candidate_section: "モデル候補", candidate_label: "候補", candidate_two_coat: "二層モデル dE", candidate_active: "活性色浆", candidate_min_dose: "現在の容量での最小量", candidate_stability: "二層隠蔽 / 黒白下地差", candidate_risk: "モデル差/リスク", candidate_risk_low: "低モデルリスク", candidate_risk_medium: "モデル境界", candidate_risk_high: "高モデルリスク", candidate_policy: "仮の未校正モデル方針：総量106g/L、0.5g/L グリッド、活性色浆 >=1.0g/L、最大4種。推奨は二層隠蔽96%以上・黒白下地差3以下を優先します。物理精度は未検証です。" }
+      zh: { subtitle: "智能调色助手", disclaimer_title: "黑底遮盖模拟引擎", disclaimer_text: "默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。", target_color_selection: "目标颜色选择", ral_search_label: "RAL代码搜索", ral_search_placeholder: "输入代码或颜色名", ral_select_label: "RAL快速选择", select_ral_code: "选择RAL代码", current_ral: "当前RAL:", color_value: "颜色值:", paint_weight_adjustment: "颜料重量调节", volume_selection: "基料容量:", volume_hint: "(切换容量自动换算重量)", paint_ratio: "混合详情", total_pigment_weight: "总颜料重量: ", varnish_usage: "基料用量: ", per_liter_usage: "每升用量: ", add_formula: "微调 (+5%)", reset_formula: "清空颜料", recommended_recipes: "推荐配方库 (点击加载)", package_preview_export: "预览与导出", export_recipe: "导出 TXT", copy_recipe: "复制配方", share_recipe: "快捷分享", recipe_includes_title: "配方包含", generate_recipe: "生成AI候选配方", ral_palette: "RAL 颜色全集", simulation_title: "黑底模型估算", delta_e_label: "两遍模型色差", single_coat_label: "一遍黑底", double_coat_label: "两遍黑底", candidate_section: "模型候选", candidate_label: "候选", candidate_two_coat: "两遍模型 dE", candidate_active: "活性色浆", candidate_min_dose: "当前容量最小剂量", candidate_stability: "两遍遮盖 / 黑白底差", candidate_risk: "模型分歧/风险", candidate_risk_low: "模型低风险", candidate_risk_medium: "模型边界", candidate_risk_high: "模型高风险", candidate_policy: "临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；候选优先满足两遍遮盖≥96%、黑白底差≤3；非设备或物理准确度验证。" },
+      en: { subtitle: "Smart Mixing Assistant", disclaimer_title: "Black-Substrate Hiding Engine", disclaimer_text: "The default model uses 14 stocked colorants in clear base over black, applied in two coats. Their Lab references were transcribed from historical images. The measurement conditions are undocumented. Optional PG36 uses a GOLDEN masstone Lab reference. Check the result on a dry drawdown from the current lot.", target_color_selection: "Target Color", ral_search_label: "RAL Search", ral_search_placeholder: "Search code or name", ral_select_label: "Quick Selection", select_ral_code: "Select RAL Code", current_ral: "Current RAL:", color_value: "HEX Value:", paint_weight_adjustment: "Pigment Adjustment", volume_selection: "Base Volume:", volume_hint: "(Auto recalculate weights)", paint_ratio: "Mix Details", total_pigment_weight: "Total Pigment: ", varnish_usage: "Base Usage: ", per_liter_usage: "Per Liter: ", add_formula: "Fine-tune (+5%)", reset_formula: "Clear", recommended_recipes: "Recommended Recipes", package_preview_export: "Export & Preview", export_recipe: "Export TXT", copy_recipe: "Copy Recipe", share_recipe: "Share", recipe_includes_title: "Recipe Content", generate_recipe: "Generate AI Candidate", ral_palette: "RAL Palette", simulation_title: "Black-Substrate Model", delta_e_label: "Two-coat model dE", single_coat_label: "One coat", double_coat_label: "Two coats", candidate_section: "Model candidates", candidate_label: "Candidate", candidate_two_coat: "Two-coat model dE", candidate_active: "Active colorants", candidate_min_dose: "Minimum current-volume dose", candidate_stability: "Two-coat hiding / substrate shift", candidate_risk: "Model disagreement/risk", candidate_risk_low: "Lower model risk", candidate_risk_medium: "Model boundary", candidate_risk_high: "High model risk", candidate_policy: "Temporary uncalibrated model policy: 106g/L total, 0.5g/L grid, >=1.0g/L active, max4; recommendations prefer >=96% two-coat hiding and <=3 substrate shift; not verified for physical accuracy." },
+      ja: { subtitle: "スマート調色システム", disclaimer_title: "黒下地隠蔽シミュレーション", disclaimer_text: "標準の試算では、在庫の14色を透明ベースに調色し、黒下地に二層塗装します。14色の Lab 参考値は過去の画像から転記され、測定条件は記録されていません。未購入の PG36 には GOLDEN の原色 Lab を使用します。現行ロットの乾燥塗膜で調色結果を確認してください。", target_color_selection: "ターゲット色", ral_search_label: "RAL検索", ral_search_placeholder: "コードまたは色名", ral_select_label: "クイック選択", select_ral_code: "RALコードを選択", current_ral: "現在のRAL:", color_value: "カラー值:", paint_weight_adjustment: "顔料重量调整", volume_selection: "ベース容量:", volume_hint: "(容量変更で重量を再计算)", paint_ratio: "混合详细", total_pigment_weight: "総顔料重量: ", varnish_usage: "ベース材: ", per_liter_usage: "1L当たり: ", add_formula: "微调整 (+5%)", reset_formula: "クリア", recommended_recipes: "推奨配合", package_preview_export: "保存とプレビュー", export_recipe: "TXT保存", copy_recipe: "コピー", share_recipe: "共有", recipe_includes_title: "内容", generate_recipe: "AI候補配合を生成", ral_palette: "RALパレット", simulation_title: "黒下地モデル", delta_e_label: "二層モデル色差", single_coat_label: "一層黒下地", double_coat_label: "二層黒下地", candidate_section: "モデル候補", candidate_label: "候補", candidate_two_coat: "二層モデル dE", candidate_active: "活性色浆", candidate_min_dose: "現在の容量での最小量", candidate_stability: "二層隠蔽 / 黒白下地差", candidate_risk: "モデル差/リスク", candidate_risk_low: "低モデルリスク", candidate_risk_medium: "モデル境界", candidate_risk_high: "高モデルリスク", candidate_policy: "仮の未校正モデル方針：総量106g/L、0.5g/L グリッド、活性色浆 >=1.0g/L、最大4種。推奨は二層隠蔽96%以上・黒白下地差3以下を優先します。物理精度は未検証です。" }
     };
 
     const targetCatalogue = window.MooCowRalClassic;
@@ -393,7 +387,7 @@
       double_coat_label: "两遍黑底",
       white_two_coat_label: "两遍白底",
       substrate_shift_label: "黑白基材差异",
-      target_source_notice: "目标色采用千通彩 QTC 计算机模拟参考值；不同设备显示会有差异，生产请以最新实物色卡确认。荧光色（1026/2005/2007/3024/3026/6038）、珠光色（6035/6036）与铝粉金属色（9006/9007）为效果色，常规色浆物理上无法复现，已从本工具移除。"
+      target_source_notice: "目标色采用千通彩 QTC 电子参考值。可为 193 个常规色生成配方。其余 23 个色号需要荧光、珠光或金属类效果材料。请用实物色卡确认成漆颜色。"
     });
     Object.assign(TRANSLATIONS.en, {
       content_estimate: "estimated content",
@@ -407,7 +401,7 @@
       double_coat_label: "Black substrate, 2 coats",
       white_two_coat_label: "White substrate, 2 coats",
       substrate_shift_label: "Black-white substrate shift",
-      target_source_notice: "Target colours use QTC computer-simulated screen references. Displays vary; confirm production work against a current physical colour card. Fluorescent (1026/2005/2007/3024/3026/6038), pearlescent (6035/6036) and metallic aluminium (9006/9007) shades are effect colours that conventional colorants cannot reproduce and have been removed from this tool."
+      target_source_notice: "Target colours use QTC computer-simulated screen references. Recipes cover 193 solid colours. The other 23 finishes require fluorescent, pearlescent or metallic-effect materials. Confirm the dry paint against a physical colour card."
     });
     Object.assign(TRANSLATIONS.ja, {
       content_estimate: "含有率は推定値",
@@ -421,7 +415,7 @@
       double_coat_label: "黒下地二層",
       white_two_coat_label: "白下地二層",
       substrate_shift_label: "黒白下地差",
-      target_source_notice: "ターゲット色はQTCのコンピュータシミュレーション参考値です。生産時は最新の実物色見本で確認してください。蛍光色（1026/2005/2007/3024/3026/6038）、パール色（6035/6036）、アルミ金属色（9006/9007）は効果色のため通常の色浆では再現できず、本ツールから除外しました。"
+      target_source_notice: "目標色はQTCのデジタル参考値です。通常色193色の配合を計算できます。残りの23色は蛍光・パール・金属調の効果顔料を必要とします。乾燥後の塗色は実物の色見本でご確認ください。"
     });
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -448,13 +442,12 @@
             mixedColorArea: document.getElementById("mixedColorArea"),
             currentRalCode: document.getElementById("currentRalCode"),
             currentHex: document.getElementById("currentHex"),
+            mixedHex: document.getElementById("mixedHex"),
             volumeSelect: document.getElementById("volumeSelect"),
             paintSlidersContainer: document.getElementById("paintSlidersContainer"),
             totalPigmentWeight: document.getElementById("totalPigmentWeight"),
-            scoopEstimate: document.getElementById("scoopEstimate"),
             totalPigmentVolume: document.getElementById("totalPigmentVolume"),
             perLiterAmount: document.getElementById("perLiterAmount"),
-            mixingRatio: document.getElementById("mixingRatio"),
             addFormulaBtn: document.getElementById("addFormulaBtn"),
             resetFormulaBtn: document.getElementById("resetFormulaBtn"),
             paintChart: document.getElementById("paintChart"),
@@ -504,7 +497,8 @@
             const totalWetVolume = recipeWetMassToVolumeMlOrNull(wetMassRecipe);
             
             elements.totalPigmentWeight.textContent = `${formatMass(total)}g`;
-            if (elements.scoopEstimate) elements.scoopEstimate.textContent = `(约${Math.round(total / 50)}勺)`;
+            elements.copyRecipeBtn.disabled = total <= 0;
+            elements.exportRecipeBtn.disabled = total <= 0;
             if (elements.totalPigmentVolume) {
                 const suffix = currentLanguage === 'zh' ? '湿体积（单位假定）' : currentLanguage === 'ja' ? '湿潤体積（単位は仮定）' : 'wet volume (unit assumed)';
                 const unavailable = currentLanguage === 'zh' ? '湿体积不可用' : currentLanguage === 'ja' ? '湿潤体積は利用不可' : 'wet volume unavailable';
@@ -512,9 +506,7 @@
                     ? unavailable
                     : `≈${totalWetVolume.toFixed(2)}mL ${suffix}`;
             }
-            elements.perLiterAmount.textContent = `${formatMass(total / factor)}g`;
-            const ratio = total > 0 ? Math.round((total / (total + factor * 1000)) * 100) : 0;
-            elements.mixingRatio.textContent = `${ratio} : ${100 - ratio}`;
+            elements.perLiterAmount.textContent = `${formatMass(total / factor)} g/L`;
             
             updateVisualMix();
         }
@@ -560,6 +552,7 @@
             });
             if (totalW === 0) {
                 elements.mixedColorArea.style.backgroundColor = '#000000';
+                elements.mixedHex.textContent = '—';
                 updateSimulationPanel(null);
                 return;
             }
@@ -569,7 +562,9 @@
                 : null;
             const rgb = evaluation ? evaluation.double.rgb : simulateOverSubstrate(currentRecipe, BLACK_SUBSTRATE_RGB, 2, { volumeFactor: currentState.volumeFactor }).rgb;
             
-            elements.mixedColorArea.style.backgroundColor = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+            const mixedHex = rgbToHex(rgb);
+            elements.mixedColorArea.style.backgroundColor = mixedHex;
+            elements.mixedHex.textContent = mixedHex;
             updateSimulationPanel(evaluation);
         }
 
@@ -622,10 +617,10 @@
             const info = statusMap[evaluation.grade] || statusMap.fail;
             elements.hidingStatus.textContent = info[currentLanguage] || info.en;
             elements.hidingStatus.className = info.cls;
-            elements.singleCoatValue.textContent = `dE ${evaluation.singleDE.toFixed(1)}`;
-            elements.doubleCoatValue.textContent = `dE ${evaluation.dE.toFixed(1)}`;
-            elements.whiteTwoCoatValue.textContent = `dE ${evaluation.whiteDE.toFixed(1)}`;
-            elements.substrateShiftValue.textContent = `dE ${evaluation.substrateShift.toFixed(1)}`;
+            elements.singleCoatValue.textContent = `dE ${evaluation.singleDE.toFixed(2)}`;
+            elements.doubleCoatValue.textContent = `dE ${evaluation.dE.toFixed(2)}`;
+            elements.whiteTwoCoatValue.textContent = `dE ${evaluation.whiteDE.toFixed(2)}`;
+            elements.substrateShiftValue.textContent = `dE ${evaluation.substrateShift.toFixed(2)}`;
             elements.singleCoatSwatch.style.backgroundColor = rgbToHex(evaluation.single.rgb);
             elements.doubleCoatSwatch.style.backgroundColor = rgbToHex(evaluation.double.rgb);
             elements.whiteTwoCoatSwatch.style.backgroundColor = rgbToHex(evaluation.doubleWhite.rgb);
@@ -892,7 +887,7 @@
 
         function initRalSelect() {
             const selVal = elements.ralSelect.value;
-            elements.ralSelect.innerHTML = `<option value="">-- RAL --</option>`;
+            elements.ralSelect.innerHTML = `<option value="" disabled>-- RAL --</option>`;
             const grouped = ralPaintMap.reduce((acc, c) => { const grp = c.ral.split(" ")[1].charAt(0); if (!acc[grp]) acc[grp] = []; acc[grp].push(c); return acc; }, {});
             Object.keys(grouped).sort().forEach(g => {
                 const group = document.createElement('optgroup'); group.label = `${g}000 Series`;
@@ -907,8 +902,10 @@
         function getRecipeText() {
             const exportLabels = {
                 zh: {
-                    title: 'MooCow 模型候选配方',
-                    volume: '容量基准',
+                    title: 'MooCow 调色配方',
+                    volume: '基料容量',
+                    appliedDose: '每升基料中色浆湿重',
+                    totalMass: '色浆湿重合计',
                     oneCoat: '黑底一遍模型 dE2000',
                     twoCoat: '黑底两遍模型 dE2000',
                     whiteTwoCoat: '白底两遍模型 dE2000',
@@ -918,9 +915,10 @@
                     confidence: '模型参考可信度',
                     familyEvidence: '光谱覆盖（GOLDEN实测 / CHSOS·锚定代理）',
                     status: '模型状态',
-                    candidate: '已选模型候选',
+                    candidate: '配方来源',
                     manualCandidate: '手动配方',
-                    policy: '临时未校准政策',
+                    preset: '预设配方',
+                    policy: '模型候选搜索条件',
                     policyDetail: '总量106g/L；0.5g/L 网格；活性色浆>=1.0g/L；最多4种；未验证设备政策或物理准确度。',
                     wetVolume: '标称湿体积',
                     totalWetVolume: '色浆标称湿体积合计',
@@ -933,8 +931,10 @@
                     warning: '重要：以上均为屏幕模型估算，不是实测结果或生产验收结论。投产前必须制作实体刮样，并由仪器和人工复核。'
                 },
                 en: {
-                    title: 'MooCow Model Candidate Recipe',
+                    title: 'MooCow Color Recipe',
                     volume: 'Base volume',
+                    appliedDose: 'Wet colorant mass per litre of base',
+                    totalMass: 'Total wet colorant mass',
                     oneCoat: 'Black-substrate one-coat model dE2000',
                     twoCoat: 'Black-substrate two-coat model dE2000',
                     whiteTwoCoat: 'White-substrate two-coat model dE2000',
@@ -944,9 +944,10 @@
                     confidence: 'Model reference confidence',
                     familyEvidence: 'Spectral coverage (GOLDEN measured / CHSOS-anchored proxy)',
                     status: 'Model status',
-                    candidate: 'Selected model candidate',
+                    candidate: 'Recipe source',
                     manualCandidate: 'Manual recipe',
-                    policy: 'Temporary uncalibrated policy',
+                    preset: 'Preset recipe',
+                    policy: 'Model candidate search settings',
                     policyDetail: '106g/L total; 0.5g/L grid; >=1.0g/L active; max4; unverified equipment policy and physical accuracy.',
                     wetVolume: 'Nominal wet volume',
                     totalWetVolume: 'Total nominal colorant wet volume',
@@ -959,8 +960,8 @@
                     warning: 'IMPORTANT: All figures are screen-model estimates, not measurements or production acceptance. Make a physical drawdown and verify it instrumentally and visually before production.'
                 },
                 ja: {
-                    title: 'MooCow モデル候補配合',
-                    volume: '容量基準',
+                    title: 'MooCow 調色配合',
+                    volume: '基材容量',
                     oneCoat: '黒下地一層モデル dE2000',
                     twoCoat: '黒下地二層モデル dE2000',
                     whiteTwoCoat: '白下地二層モデル dE2000',
@@ -970,9 +971,12 @@
                     confidence: 'モデル参考信頼度',
                     familyEvidence: 'スペクトルカバレッジ（GOLDEN実測 / CHSOS・アンカープロキシ）',
                     status: 'モデル状態',
-                    candidate: '選択したモデル候補',
+                    candidate: '配合の種類',
                     manualCandidate: '手動配合',
-                    policy: '仮の未校正方針',
+                    preset: 'プリセット配合',
+                    appliedDose: '基材1 Lあたりの色材湿潤質量',
+                    totalMass: '色材湿潤質量の合計',
+                    policy: 'モデル候補の探索条件',
                     policyDetail: '総量106g/L；0.5g/L グリッド；活性色浆>=1.0g/L；最大4種；装置方針または物理精度は未検証。',
                     wetVolume: '公称湿潤体積',
                     totalWetVolume: '色浆公称湿潤体積合計',
@@ -987,10 +991,13 @@
             };
             const labels = exportLabels[currentLanguage] || exportLabels.en;
             const selectedCandidate = currentState.generatedCandidates.find(candidate => candidate.id === currentState.selectedCandidateId);
-            let t = `${labels.title} (${currentState.ral?.ral||'Custom'})\n${labels.volume}: ${currentState.volume.toUpperCase()}\n\n`;
+            const volumeLabel = elements.volumeSelect.selectedOptions[0].textContent;
+            let t = `${labels.title} (${currentState.ral?.ral||'Custom'})\n${labels.volume}: ${volumeLabel}\n${labels.appliedDose}: ${elements.perLiterAmount.textContent}\n\n`;
             const exportedWetMassRecipe = {};
-            t += `${labels.candidate}: ${selectedCandidate ? getCandidateName(selectedCandidate) : labels.manualCandidate}\n`;
-            t += `${labels.policy}: ${labels.policyDetail}\n${labels.spectralBoundary}\n${TRANSLATIONS[currentLanguage].composition_sources}\n\n`;
+            const source = selectedCandidate ? getCandidateName(selectedCandidate) : dosesLocked ? labels.preset : labels.manualCandidate;
+            t += `${labels.candidate}: ${source}\n`;
+            if (selectedCandidate) t += `${labels.policy}: ${labels.policyDetail}\n`;
+            t += `${labels.spectralBoundary}\n${TRANSLATIONS[currentLanguage].composition_sources}\n\n`;
             Object.keys(PAINT_DATA).forEach(code => {
                 const w = Number(document.getElementById(`slider${code}`)?.value || 0);
                 if (w > 0) {
@@ -1012,12 +1019,11 @@
                     t += `\n`;
                 }
             });
-            t += `\n总重量: ${elements.totalPigmentWeight.textContent}`;
+            t += `\n${labels.totalMass}: ${elements.totalPigmentWeight.textContent}`;
             const exportedWetVolume = recipeWetMassToVolumeMlOrNull(exportedWetMassRecipe);
             t += exportedWetVolume === null
                 ? `\n${labels.totalWetVolume}: ${labels.wetVolumeUnavailable}`
                 : `\n${labels.totalWetVolume}: ${exportedWetVolume.toFixed(2)}mL`;
-            t += `\n配比 P:B = ${elements.mixingRatio.textContent}`;
             if (currentState.lastEvaluation) {
                 const e = currentState.lastEvaluation;
                 t += `\n${labels.oneCoat}: ${e.singleDE.toFixed(2)}`;
@@ -1043,6 +1049,7 @@
         elements.ralSelect.addEventListener('change', e => {
             const d = ralPaintMap.find(c => c.ral === e.target.value);
             if (d) activateColorSelection(d);
+            else elements.ralSelect.value = currentState.ral?.ral || '';
         });
         elements.volumeSelect.addEventListener('change', () => {
             currentState.volume = elements.volumeSelect.value; currentState.volumeFactor = VOLUME_FACTORS[currentState.volume];
