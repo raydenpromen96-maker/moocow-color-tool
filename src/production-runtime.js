@@ -643,6 +643,32 @@
       };
     }
 
+    function feasibleStockRecipe(recipe) {
+      if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) return false;
+      const entries = Object.entries(recipe);
+      const policy = CANDIDATE_SEARCH_POLICY;
+      return entries.length > 0 && entries.length <= policy.maxActive &&
+        entries.every(([code, dose]) => Object.hasOwn(stockedPaints, code) && Number.isFinite(dose) &&
+          dose >= policy.minActiveGpl && Number.isInteger(dose / policy.gridGpl)) &&
+        entries.reduce((sum, [, dose]) => sum + dose, 0) === policy.totalGpl;
+    }
+
+    function lookupReviewedCandidate(index, target) {
+      if (index?.format !== 1 || index.palette !== getStockedPaletteSignature() ||
+        index.policy?.validationN !== 8192 || index.policy?.minJoint3 !== 7783) return null;
+      const row = index.colors?.[target?.code];
+      if (!row || !Array.isArray(row.lab) || row.lab.length !== 3 || target.targetLab?.length !== 3 ||
+        !row.lab.every((value, i) => value === target.targetLab[i]) || !feasibleStockRecipe(row.recipe)) return null;
+      if (![row.primary, row.secondary, row.p95Worst].every(value => Number.isFinite(value) && value >= 0) ||
+        ![row.joint3, row.joint6, row.stable].every(value => Number.isInteger(value) && value >= 0) ||
+        row.joint3 > row.joint6 || row.joint6 > row.stable || row.stable > index.policy.validationN) return null;
+      const metrics = evaluateGridRecipe(row.recipe, target);
+      if (Math.abs(metrics.dE - row.primary) > 1e-7) return null;
+      return { ...formatCandidate({ recipe: row.recipe, metrics, score: metrics.score,
+        modelOnly: true, supportKey: RecipeSearch.recipeSupportKey(row.recipe) }, 0),
+        id: 'reviewed', simulationReview: row };
+    }
+
     // Restore only feasible recipes from the shipped stocked-palette index.
     // Re-evaluate at full precision and fall back to a new search on any mismatch.
     function lookupStockedCandidates(index, target) {
@@ -661,11 +687,7 @@
       for (const row of rows) {
         if (!Array.isArray(row) || row.length !== 2 || !row[0] || typeof row[0] !== 'object') return null;
         const [recipe, expectedScore] = row;
-        const entries = Object.entries(recipe);
-        if (!entries.length || entries.length > policy.maxActive ||
-          entries.some(([code, dose]) => !Object.hasOwn(stockedPaints, code) || !Number.isFinite(dose) ||
-            dose < policy.minActiveGpl || !Number.isInteger(dose / policy.gridGpl)) ||
-          entries.reduce((sum, [, dose]) => sum + dose, 0) !== policy.totalGpl) return null;
+        if (!feasibleStockRecipe(recipe)) return null;
         const metrics = evaluateGridRecipe(recipe, target);
         if (metrics.score !== expectedScore) return null;
         const candidate = formatCandidate({ recipe: { ...recipe }, metrics, score: metrics.score,
@@ -786,6 +808,7 @@
       candidateFeasibilityTier,
       compareRecommendedCandidates,
       lookupStockedCandidates,
+      lookupReviewedCandidate,
       getStockedPaletteSignature,
       buildSeedRecipes,
       refineObjectiveSeedProposal,

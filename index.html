@@ -13,6 +13,7 @@
   <script src="./src/family-spectra.js"></script>
   <script src="./src/production-runtime.js"></script>
   <script src="./src/stocked-recipes.js"></script>
+  <script src="./src/reviewed-recipes.js"></script>
 </head>
 <body>
   <a href="#workspace" class="skip" data-i18n="jump_content">跳到工作台</a>
@@ -60,6 +61,7 @@
         <div id="candidateSelector" class="candidate-picker hidden">
           <div class="mini-title" data-i18n="candidate_section">候选配方</div>
           <div id="candidateList"></div>
+          <div id="simulationReview" class="simulation-review" hidden aria-live="polite"><strong id="reviewStatus"></strong><p id="reviewScores"></p><small id="reviewScope"></small></div>
         </div>
       </section>
 
@@ -230,7 +232,12 @@
       unlock_formula: ["编辑当前配方","Edit current recipe","配合を編集"],
       add_formula: ["浓度 +5%","Increase by 5%","濃度 +5%"],
       reset_formula: ["清空配方","Clear recipe","配合をクリア"],
-      catalog_count: ["193 个常规色","193 solid colours","通常色 193 色"],
+      catalog_count: ["193 个实色 · 已排除荧光、珠光及金属效果色","193 solid colours · luminous, pearlescent and metallic finishes excluded","ソリッドカラー193色・蛍光色、パール色、金属系の色は対象外"],
+      reviewed_recipe: ["双模型配方","Dual-model recipe","2モデル配合"],
+      review_pass: ["双模型模拟达标","Meets the dual-model simulation target","両モデルでシミュレーション基準を達成"],
+      review_miss: ["双模型模拟未达标","Below the dual-model simulation target","両モデルでのシミュレーション基準に未達"],
+      review_scores: ["名义色差 ΔE00 · 光谱代理 {p} / 三通道 {s}。{hit} / {n} 次同时满足色差与遮盖要求。","Nominal ΔE00 · spectral proxy {p} / three-channel {s}. Both models met the colour and hiding limits in {hit} of {n} trials.","標準条件の ΔE00・代用スペクトル {p} / 3チャンネル {s}。色差と隠蔽の両条件を満たしたのは {n} 回中 {hit} 回。"],
+      review_scope: ["验证条件为 100 mL 基料、各色浆称量 ±0.02 g、有效着色力 ±5%。至少 95% 的场景须同时满足两模型 ΔE00≤3、两遍遮盖率≥96%、黑白底色差≤3。","Tested at 100 mL with ±0.02 g per colorant and ±5% effective strength. At least 95% of trials must meet ΔE00≤3 in both models, two-coat hiding ≥96% and black–white shift ≤3.","ベース100 mL、各色材の秤量差±0.02 g、実効着色力±5%で検証。95%以上の試行で両モデルのΔE00≤3、二層の隠蔽率≥96%、黒白下地の色差≤3が条件です。"],
       presets_title: ["已有预设配方","Preset recipes","既存の配合"],
       all_colors: ["浏览全部 RAL 色号","Browse all RAL colours","全 RAL 色を表示"],
       source_empty: ["待计算","No recipe","未計算"],
@@ -525,9 +532,17 @@
 
         function getCandidateName(candidate) {
             const labels = TRANSLATIONS[currentLanguage] || TRANSLATIONS.en;
-            const index = currentState.generatedCandidates.findIndex(item => item.id === candidate?.id);
-            const suffix = String.fromCharCode(65 + Math.max(0, index));
+            if (candidate.simulationReview) return labels.reviewed_recipe;
+            const suffix = String.fromCharCode(64 + Number(candidate.id.split('-').pop()));
             return `${labels.candidate_label} ${suffix}`;
+        }
+
+        function reviewText(row) {
+            const t = TRANSLATIONS[currentLanguage], policy = window.MooCowReviewedRecipes.policy;
+            const fields = { p: row.primary.toFixed(2), s: row.secondary.toFixed(2),
+                hit: row.joint3.toLocaleString(currentLanguage), n: policy.validationN.toLocaleString(currentLanguage) };
+            return [row.joint3 >= policy.minJoint3 ? t.review_pass : t.review_miss,
+                t.review_scores.replace(/\{(\w+)\}/g, (_, key) => fields[key]), t.review_scope];
         }
 
         function getCandidateRisk(metrics, labels) {
@@ -536,7 +551,17 @@
         }
 
         function renderCandidateSelector() {
-            const candidates = (currentState.generatedCandidates || []).slice(0, CANDIDATE_SEARCH_POLICY.candidateCount);
+            const candidates = currentState.generatedCandidates || [];
+            const review = candidates.find(item => item.id === currentState.selectedCandidateId)?.simulationReview;
+            const panel = document.getElementById('simulationReview');
+            panel.hidden = !review;
+            if (review) {
+                const [status, scores, scope] = reviewText(review);
+                panel.dataset.pass = String(review.joint3 >= window.MooCowReviewedRecipes.policy.minJoint3);
+                document.getElementById('reviewStatus').textContent = status;
+                document.getElementById('reviewScores').textContent = scores;
+                document.getElementById('reviewScope').textContent = scope;
+            }
             elements.candidateSelector.classList.toggle('hidden', !candidates.length);
             if (!candidates.length) {
                 elements.candidateList.innerHTML = '';
@@ -582,6 +607,15 @@
             currentState.generatedCandidates = elements.includePendingPurchase.checked
                 ? generateCandidates(currentState.ral, { includePendingPurchase: true })
                 : (runtime.lookupStockedCandidates(window.MooCowStockedRecipes, currentState.ral) || generateCandidates(currentState.ral));
+            if (!elements.includePendingPurchase.checked) {
+                const reviewed = runtime.lookupReviewedCandidate(window.MooCowReviewedRecipes, currentState.ral);
+                if (reviewed) {
+                    const otherRecipes = currentState.generatedCandidates.filter(candidate =>
+                        candidate.activeCount !== reviewed.activeCount ||
+                        Object.entries(reviewed.recipeGpl).some(([code, dose]) => candidate.recipeGpl[code] !== dose));
+                    currentState.generatedCandidates = [reviewed, ...otherRecipes];
+                }
+            }
             currentState.selectedCandidateId = null;
             const selected = selectGeneratedCandidate(currentState.generatedCandidates[0]?.id);
             if (!selected) {
@@ -591,6 +625,14 @@
             }
 
             const evaluation = selected.metrics;
+            if (selected.simulationReview) {
+                if (notify !== false) {
+                    const [status] = reviewText(selected.simulationReview);
+                    const passed = selected.simulationReview.joint3 >= window.MooCowReviewedRecipes.policy.minJoint3;
+                    showNotification(status, passed ? 'success' : 'info');
+                }
+                return;
+            }
             const msg = currentLanguage === 'zh'
                 ? `模型计算完成：两道 dE ${evaluation.dE.toFixed(2)}`
                 : currentLanguage === 'ja'
@@ -811,6 +853,7 @@
             const exportedWetMassRecipe = {};
             const source = selectedCandidate ? getCandidateName(selectedCandidate) : dosesLocked ? labels.preset : labels.manualCandidate;
             t += `${labels.candidate}: ${source}\n`;
+            if (selectedCandidate?.simulationReview) t += reviewText(selectedCandidate.simulationReview).join('\n') + '\n';
             if (selectedCandidate) t += `${labels.policy}: ${labels.policyDetail}\n`;
             t += `${labels.spectralBoundary}\n${TRANSLATIONS[currentLanguage].composition_sources}\n\n`;
             Object.keys(PAINT_DATA).forEach(code => {

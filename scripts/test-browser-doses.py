@@ -51,7 +51,9 @@ def test_workflow():
         select.select_option("RAL 6010")
         page.locator("#generateRecipeBtn").click()
         candidates = page.locator("[data-candidate-id]")
-        assert candidates.count() == 3
+        assert candidates.count() in (3, 4)
+        assert candidates.first.get_attribute("data-candidate-id") == "reviewed"
+        assert page.locator("#simulationReview").is_visible()
         select.evaluate("s => { s.value=''; s.dispatchEvent(new Event('change')); }")
         assert select.input_value() == page.locator("#currentRalCode").inner_text() == "RAL 6010"
         assert page.locator("#mixedColorArea").evaluate(
@@ -63,6 +65,7 @@ def test_workflow():
             assert "G36" not in masses(page)
         pending.check()
         assert candidates.count() == 3
+        assert page.locator("#simulationReview").is_hidden()
         proxy_recipes = []
         for button in candidates.all():
             button.click()

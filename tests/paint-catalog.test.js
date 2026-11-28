@@ -38,7 +38,7 @@ test('paint catalog exports immutable raw pigment data and the six exact presets
   assert.ok(Object.isFrozen(PaintCatalog.RAL_BASE_RECIPES['RAL 1021']));
 });
 
-test('mixable targets exclude the ten effect finishes shown only in the full catalogue', () => {
+test('mixable targets exclude all 23 effect finishes shown only in the full catalogue', () => {
   const targets = PaintCatalog.buildMixableTargets(qtcCatalogue);
   const codes = new Set(targets.map(target => target.code));
   assert.equal(codes.size, 193);

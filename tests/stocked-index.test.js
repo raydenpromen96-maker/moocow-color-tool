@@ -12,6 +12,24 @@ const dependencies = {
 };
 const runtime = ProductionRuntime.create(dependencies);
 
+test('every solid shade has a feasible dual-model recipe with a matching primary result', () => {
+  const reviewed = require('../src/reviewed-recipes.js');
+  assert.deepEqual(Object.keys(reviewed.colors).sort(), targets.map(target => target.code).sort());
+  for (const target of targets) {
+    const candidate = runtime.lookupReviewedCandidate(reviewed, target);
+    assert.equal(candidate?.id, 'reviewed', target.ral);
+    assert.deepEqual(candidate.recipeGpl, reviewed.colors[target.code].recipe);
+    assert.ok(Math.abs(candidate.metrics.dE - candidate.simulationReview.primary) < 1e-7);
+  }
+  const target = targets[0];
+  assert.equal(runtime.lookupReviewedCandidate({ ...reviewed, palette: 'changed' }, target), null);
+  assert.equal(runtime.lookupReviewedCandidate(reviewed, { ...target, targetLab: [50, 0, 0] }), null);
+  for (const changes of [{ primary: 999 }, { joint3: 9000 }, { recipe: { G36: 106 } }]) {
+    const colors = { [target.code]: { ...reviewed.colors[target.code], ...changes } };
+    assert.equal(runtime.lookupReviewedCandidate({ ...reviewed, colors }, target), null);
+  }
+});
+
 test('offline stock index covers exactly the selectable targets and reproduces fresh candidates', () => {
   assert.deepEqual(Object.keys(index.colors).sort(), targets.map(t => t.code).sort());
   for (const code of ['1021', '9001']) {

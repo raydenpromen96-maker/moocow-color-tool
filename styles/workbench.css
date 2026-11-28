@@ -226,3 +226,9 @@ details[open]>summary::after {content:"−"}
 .pigment-editor .mass-edit label {color:var(--muted);font-size:11px}
 .pigment-editor .mass-edit input {font:13px var(--mono);width:102px;padding:4px 6px;border:1px solid #bcc6c2;border-radius:4px}
 .pigment-editor .mass-edit input:disabled {background:#f1f2ee}
+.simulation-review {margin-top:12px;padding:10px 12px;border-inline-start:3px solid #aa7132;background:#fbf5ea;color:#483925;line-height:1.5}
+.simulation-review[data-pass="true"] {border-color:#397657;background:#edf4ee;color:#284c35}
+.simulation-review strong {font-size:13px}
+.simulation-review p {font-size:13px;margin:3px 0}
+.simulation-review small {display:block;font-size:11px}
+#candidateList {grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
