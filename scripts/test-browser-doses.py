@@ -38,6 +38,13 @@ def test_workflow():
         assert select.locator("option").count() == 194  # 193 mixable targets and one prompt
         assert select.locator('option[value=""]').is_disabled()
         assert page.locator("#targetColorArea #currentHex").count() == 1
+        page.locator(".lang-btn[data-lang=ja]").click()
+        assert page.locator("#currentColorName").inner_text() == "菜の花色"
+        page.locator("#ralSearch").fill("クリーム色")
+        page.locator("#searchSuggestions [data-ral='RAL 9001']").click()
+        assert select.input_value() == "RAL 9001"
+        assert page.locator("#currentColorName").inner_text() == "クリーム色"
+        page.locator(".lang-btn[data-lang=zh]").click()
 
         pending = page.locator("#includePendingPurchase")
         assert not pending.is_checked()
@@ -93,6 +100,8 @@ def test_workflow():
             page.locator(f".lang-btn[data-lang='{language}']").click()
             text = exported_recipe(page)
             assert "50 mL" in text and "106.00 g/L" in text
+            if language != "zh":
+                assert all(term not in text for term in ("光谱参考", "供应商别名", "色浆", "基料容量"))
             assert "P:B" not in text
             lab_origin = {"zh": "历史图片", "ja": "過去の画像", "en": "historical images"}[language]
             assert lab_origin in text

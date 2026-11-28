@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="./styles/workbench.css">
   <script src="./src/qtc-ral-classic.js"></script>
   <script src="./src/paint-catalog.js"></script>
+  <script src="./src/ral-names-ja.js"></script>
   <script src="./src/color-core.js"></script>
   <script src="./src/recipe-search.js"></script>
   <script src="./src/family-spectra.js"></script>
@@ -18,11 +19,11 @@
   <header class="masthead">
     <div class="mast-inner">
       <a class="brand" href="#workspace" aria-label="MOOCOW"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span>MOOCOW</a>
-      <nav class="navlinks" aria-label="Workspace">
+      <nav class="navlinks" data-i18n-aria="nav_work" aria-label="工作台">
         <a href="#workspace" data-i18n="nav_work">工作台</a>
         <a href="#library" data-i18n="nav_library">色卡库</a>
       </nav>
-      <div class="languages" aria-label="Language"><button class="lang-btn active" data-lang="zh" lang="zh-CN">中文</button><button class="lang-btn" data-lang="en" lang="en">EN</button><button class="lang-btn" data-lang="ja" lang="ja">日本語</button></div>
+      <div class="languages" role="group" data-i18n-aria="language_choice" aria-label="界面语言"><button class="lang-btn active" data-lang="zh" lang="zh-CN">中文</button><button class="lang-btn" data-lang="en" lang="en">EN</button><button class="lang-btn" data-lang="ja" lang="ja">日本語</button></div>
     </div>
   </header>
 
@@ -75,7 +76,7 @@
       </section>
     </div>
 
-    <section class="options" aria-label="Settings">
+    <section class="options" data-i18n-aria="model_settings" aria-label="模型设置">
       <label class="stock-option"><input type="checkbox" id="includePendingPurchase"><span data-i18n="include_pending_purchase">生成候选时纳入待采购的 PG36 绿浆</span></label>
       <details id="modelDetails"><summary data-i18n="model_details">查看模型依据</summary><div class="details-body">
         <div class="coat-checks">
@@ -111,9 +112,9 @@
      * ==========================================
      */
     const TRANSLATIONS = {
-      zh: { subtitle: "智能调色助手", disclaimer_title: "黑底遮盖模拟引擎", disclaimer_text: "默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。", target_color_selection: "目标颜色选择", ral_search_label: "RAL代码搜索", ral_search_placeholder: "输入代码或颜色名", ral_select_label: "RAL快速选择", select_ral_code: "选择RAL代码", current_ral: "当前RAL:", color_value: "颜色值:", paint_weight_adjustment: "颜料重量调节", volume_selection: "基料容量:", volume_hint: "(切换容量自动换算重量)", paint_ratio: "混合详情", total_pigment_weight: "总颜料重量: ", varnish_usage: "基料用量: ", per_liter_usage: "每升用量: ", add_formula: "微调 (+5%)", reset_formula: "清空颜料", recommended_recipes: "推荐配方库 (点击加载)", package_preview_export: "预览与导出", export_recipe: "导出 TXT", copy_recipe: "复制配方", share_recipe: "快捷分享", recipe_includes_title: "配方包含", generate_recipe: "生成AI候选配方", ral_palette: "RAL 颜色全集", simulation_title: "黑底模型估算", delta_e_label: "两遍模型色差", single_coat_label: "一遍黑底", double_coat_label: "两遍黑底", candidate_section: "模型候选", candidate_label: "候选", candidate_two_coat: "两遍模型 dE", candidate_active: "活性色浆", candidate_min_dose: "当前容量最小剂量", candidate_stability: "两遍遮盖 / 黑白底差", candidate_risk: "模型分歧/风险", candidate_risk_low: "模型低风险", candidate_risk_medium: "模型边界", candidate_risk_high: "模型高风险", candidate_policy: "临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；候选优先满足两遍遮盖≥96%、黑白底差≤3；非设备或物理准确度验证。" },
+      zh: { subtitle: "智能调色助手", disclaimer_title: "黑底遮盖模拟引擎", disclaimer_text: "默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。", target_color_selection: "目标颜色选择", ral_search_label: "RAL代码搜索", ral_search_placeholder: "输入代码或颜色名", ral_select_label: "RAL快速选择", select_ral_code: "选择RAL代码", current_ral: "当前RAL:", color_value: "颜色值:", paint_weight_adjustment: "颜料重量调节", volume_selection: "基料容量:", volume_hint: "(切换容量自动换算重量)", paint_ratio: "混合详情", total_pigment_weight: "总颜料重量: ", varnish_usage: "基料用量: ", per_liter_usage: "每升用量: ", add_formula: "微调 (+5%)", reset_formula: "清空颜料", recommended_recipes: "推荐配方库 (点击加载)", package_preview_export: "预览与导出", export_recipe: "导出 TXT", copy_recipe: "复制配方", share_recipe: "快捷分享", recipe_includes_title: "配方包含", generate_recipe: "生成AI候选配方", ral_palette: "RAL 颜色全集", simulation_title: "黑底模型估算", delta_e_label: "两遍模型色差", single_coat_label: "一遍黑底", double_coat_label: "两遍黑底", candidate_section: "模型候选", candidate_label: "候选", candidate_two_coat: "两遍模型 dE", candidate_active: "色浆种数", candidate_min_dose: "当前容量最小剂量", candidate_stability: "两遍遮盖 / 黑白底差", candidate_risk: "模型分歧/风险", candidate_risk_low: "模型低风险", candidate_risk_medium: "模型边界", candidate_risk_high: "模型高风险", candidate_policy: "临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；候选优先满足两遍遮盖≥96%、黑白底差≤3；非设备或物理准确度验证。" },
       en: { subtitle: "Smart Mixing Assistant", disclaimer_title: "Black-Substrate Hiding Engine", disclaimer_text: "The default model uses 14 stocked colorants in clear base over black, applied in two coats. Their Lab references were transcribed from historical images. The measurement conditions are undocumented. Optional PG36 uses a GOLDEN masstone Lab reference. Check the result on a dry drawdown from the current lot.", target_color_selection: "Target Color", ral_search_label: "RAL Search", ral_search_placeholder: "Search code or name", ral_select_label: "Quick Selection", select_ral_code: "Select RAL Code", current_ral: "Current RAL:", color_value: "HEX Value:", paint_weight_adjustment: "Pigment Adjustment", volume_selection: "Base Volume:", volume_hint: "(Auto recalculate weights)", paint_ratio: "Mix Details", total_pigment_weight: "Total Pigment: ", varnish_usage: "Base Usage: ", per_liter_usage: "Per Liter: ", add_formula: "Fine-tune (+5%)", reset_formula: "Clear", recommended_recipes: "Recommended Recipes", package_preview_export: "Export & Preview", export_recipe: "Export TXT", copy_recipe: "Copy Recipe", share_recipe: "Share", recipe_includes_title: "Recipe Content", generate_recipe: "Generate AI Candidate", ral_palette: "RAL Palette", simulation_title: "Black-Substrate Model", delta_e_label: "Two-coat model dE", single_coat_label: "One coat", double_coat_label: "Two coats", candidate_section: "Model candidates", candidate_label: "Candidate", candidate_two_coat: "Two-coat model dE", candidate_active: "Active colorants", candidate_min_dose: "Minimum current-volume dose", candidate_stability: "Two-coat hiding / substrate shift", candidate_risk: "Model disagreement/risk", candidate_risk_low: "Lower model risk", candidate_risk_medium: "Model boundary", candidate_risk_high: "High model risk", candidate_policy: "Temporary uncalibrated model policy: 106g/L total, 0.5g/L grid, >=1.0g/L active, max4; recommendations prefer >=96% two-coat hiding and <=3 substrate shift; not verified for physical accuracy." },
-      ja: { subtitle: "スマート調色システム", disclaimer_title: "黒下地隠蔽シミュレーション", disclaimer_text: "標準の試算では、在庫の14色を透明ベースに調色し、黒下地に二層塗装します。14色の Lab 参考値は過去の画像から転記され、測定条件は記録されていません。未購入の PG36 には GOLDEN の原色 Lab を使用します。現行ロットの乾燥塗膜で調色結果を確認してください。", target_color_selection: "ターゲット色", ral_search_label: "RAL検索", ral_search_placeholder: "コードまたは色名", ral_select_label: "クイック選択", select_ral_code: "RALコードを選択", current_ral: "現在のRAL:", color_value: "カラー值:", paint_weight_adjustment: "顔料重量调整", volume_selection: "ベース容量:", volume_hint: "(容量変更で重量を再计算)", paint_ratio: "混合详细", total_pigment_weight: "総顔料重量: ", varnish_usage: "ベース材: ", per_liter_usage: "1L当たり: ", add_formula: "微调整 (+5%)", reset_formula: "クリア", recommended_recipes: "推奨配合", package_preview_export: "保存とプレビュー", export_recipe: "TXT保存", copy_recipe: "コピー", share_recipe: "共有", recipe_includes_title: "内容", generate_recipe: "AI候補配合を生成", ral_palette: "RALパレット", simulation_title: "黒下地モデル", delta_e_label: "二層モデル色差", single_coat_label: "一層黒下地", double_coat_label: "二層黒下地", candidate_section: "モデル候補", candidate_label: "候補", candidate_two_coat: "二層モデル dE", candidate_active: "活性色浆", candidate_min_dose: "現在の容量での最小量", candidate_stability: "二層隠蔽 / 黒白下地差", candidate_risk: "モデル差/リスク", candidate_risk_low: "低モデルリスク", candidate_risk_medium: "モデル境界", candidate_risk_high: "高モデルリスク", candidate_policy: "仮の未校正モデル方針：総量106g/L、0.5g/L グリッド、活性色浆 >=1.0g/L、最大4種。推奨は二層隠蔽96%以上・黒白下地差3以下を優先します。物理精度は未検証です。" }
+      ja: { subtitle: "スマート調色システム", disclaimer_title: "黒下地隠蔽シミュレーション", disclaimer_text: "標準の試算では、在庫の14色を透明ベースに調色し、黒下地に二層塗装します。14色の Lab 参考値は過去の画像から転記され、測定条件は記録されていません。未購入の PG36 には GOLDEN の原色 Lab を使用します。現行ロットの乾燥塗膜で調色結果を確認してください。", target_color_selection: "ターゲット色", ral_search_label: "RAL検索", ral_search_placeholder: "コードまたは色名", ral_select_label: "クイック選択", select_ral_code: "RALコードを選択", current_ral: "現在のRAL:", color_value: "カラー値:", paint_weight_adjustment: "顔料重量調整", volume_selection: "ベース容量:", volume_hint: "(容量変更で重量を再計算)", paint_ratio: "混合の詳細", total_pigment_weight: "総顔料重量: ", varnish_usage: "ベース材: ", per_liter_usage: "1L当たり: ", add_formula: "微調整 (+5%)", reset_formula: "クリア", recommended_recipes: "推奨配合", package_preview_export: "保存とプレビュー", export_recipe: "TXT保存", copy_recipe: "コピー", share_recipe: "共有", recipe_includes_title: "内容", generate_recipe: "AI候補配合を生成", ral_palette: "RALパレット", simulation_title: "黒下地モデル", delta_e_label: "二層モデル色差", single_coat_label: "一層黒下地", double_coat_label: "二層黒下地", candidate_section: "モデル候補", candidate_label: "候補", candidate_two_coat: "二層モデル dE", candidate_active: "使用する色材の数", candidate_min_dose: "現在の容量での最小量", candidate_stability: "二層隠蔽 / 黒白下地差", candidate_risk: "モデル差/リスク", candidate_risk_low: "低モデルリスク", candidate_risk_medium: "モデル境界", candidate_risk_high: "高モデルリスク", candidate_policy: "未校正モデルの探索条件：総量106g/L、0.5g/L刻み。使用する色材は各1.0g/L以上、最大4種。二層の隠蔽率96%以上、黒白下地の色差3以下を優先します。実際の塗膜色は未検証です。" }
     };
 
     const targetCatalogue = window.MooCowRalClassic;
@@ -128,6 +129,7 @@
     const { activateRalPreset, rgbToHex } = window.MooCowColorCore;
 
     function getTargetColorName(color, language = 'en') {
+      if (language === 'ja' && window.MooCowRalNamesJa?.[color?.code]) return window.MooCowRalNamesJa[color.code];
       return color?.[`name_${language}`] || color?.name_en || color?.name_zh || color?.code || '';
     }
 
@@ -171,11 +173,29 @@
       double_coat_label: "黒下地二層",
       white_two_coat_label: "白下地二層",
       substrate_shift_label: "黒白下地差",
-      target_source_notice: "目標色はQTCのデジタル参考値です。通常色193色の配合を計算できます。残りの23色は蛍光・パール・金属調の効果顔料を必要とします。乾燥後の塗色は実物の色見本でご確認ください。"
+      target_source_notice: "目標色はQTCのデジタル参考値です。通常色193色の配合を計算できます。残りの23色は蛍光・パール・金属調の効果顔料を必要とします。乾燥後の塗色は実物の色見本でご確認ください。日本語の色名は検索用に本ツールで訳したものです。照合には RAL 番号をお使いください。"
     });
 
     // Interface labels follow the order Chinese, English and Japanese.
     const workbenchLabels = {
+      language_choice: ["界面语言", "Interface language", "表示言語"],
+      model_settings: ["模型设置", "Model settings", "モデル設定"],
+      select_first: ["请先选择 RAL 色号", "Select a RAL colour first", "先に RAL 色番号を選んでください"],
+      invalid_dose: ["请按输入步长填写允许范围内的克数", "Enter a mass in the allowed range using the indicated step", "入力刻みに合わせ、範囲内の質量をグラムで入力してください"],
+      supplier_ci: ["供应商 C.I. 编号", "Supplier C.I. No.", "供給元の C.I. 番号"],
+      supplier_alias: ["供应商别名", "Supplier alias", "供給元での別名"],
+      wet_density: ["湿密度", "Wet density", "湿潤密度"],
+      spectral_reference: ["光谱参考等级", "Spectral reference rating", "スペクトル参考値の評価"],
+      rating_high: ["高", "high", "高"],
+      rating_medium: ["中", "medium", "中"],
+      rating_low: ["低", "low", "低"],
+      none: ["无", "none", "なし"],
+      coverage_proxy: ["CHSOS / 锚定代理", "CHSOS / anchored proxy", "CHSOS / アンカー補正による代用"],
+      coverage_gaps: ["缺少参考的颜料索引", "Missing pigment references", "参考値のない顔料"],
+      grade_excellent: ["模型一遍接近", "Model close in one coat", "モデル上は一層で近似"],
+      grade_pass: ["模型两遍接近", "Model close in two coats", "モデル上は二層で近似"],
+      grade_warning: ["模型边界", "Model borderline", "モデルの境界域"],
+      grade_fail: ["模型高风险", "High model risk", "モデル上の高リスク"],
       model_illuminant: ["模型 D65 / 2°", "Model D65 / 2°", "モデル D65 / 2°"],
       lab_readings: ["黑底两遍的 Lab 对照", "Two-coat Lab on black", "黒下地・二層の Lab 比較"],
       lab_difference: ["预测 − 目标", "Predicted − target", "予測 − 目標"],
@@ -426,14 +446,7 @@
                 return;
             }
 
-            const statusMap = {
-                excellent: { zh: '模型一遍接近', en: 'Model close in one coat', ja: '一層で近似' },
-                pass: { zh: '模型两遍接近', en: 'Model close in two coats', ja: '二層で近似' },
-                warning: { zh: '模型边界', en: 'Model borderline', ja: 'モデルの境界域' },
-                fail: { zh: '模型高风险', en: 'High model risk', ja: 'モデル上の高リスク' }
-            };
-            const info = statusMap[evaluation.grade] || statusMap.fail;
-            elements.hidingStatus.textContent = info[currentLanguage];
+            elements.hidingStatus.textContent = TRANSLATIONS[currentLanguage][`grade_${evaluation.grade}`];
             elements.hidingStatus.dataset.grade = evaluation.grade;
             elements.selectedDE.textContent = evaluation.dE.toFixed(2);
             elements.hidingValue.textContent = (evaluation.double.alpha * 100).toFixed(1) + '%';
@@ -448,11 +461,11 @@
             const familyCoverage = evaluation.familySpectralCoverage;
             const exactPct = Math.round((familyCoverage?.exactFraction || 0) * 100);
             const proxyPct = Math.round((familyCoverage?.proxyFraction || 0) * 100);
-            const familyGap = familyCoverage?.missingCi?.length ? familyCoverage.missingCi.join('/') : 'none';
+            const familyGap = familyCoverage?.missingCi?.length ? familyCoverage.missingCi.join('/') : TRANSLATIONS[currentLanguage].none;
             const spreadRisk = evaluation.modelSpread >= 13;
-            const noteZh = `黑底一遍dE2000=${evaluation.singleDE.toFixed(2)}，黑底两遍dE2000=${evaluation.dE.toFixed(2)}，白底两遍dE2000=${evaluation.whiteDE.toFixed(2)}，黑白基材差异dE=${evaluation.substrateShift.toFixed(2)}，模型分歧dE=${evaluation.modelSpread.toFixed(2)}，参考可信度=${confidencePct}%。光谱覆盖：GOLDEN实测=${exactPct}%，CHSOS/锚定代理=${proxyPct}%，缺口=${familyGap}；${TRANSLATIONS.zh.composition_sources} 代理光谱与当前批次干膜之间的差异仍需用实测刮样校准。${spreadRisk ? '模型分歧偏大，必须刮样确认。' : ''}${evaluation.grade === 'fail' ? '此配方在模型中属于高风险。' : '仍需用实际刮样校准。'}`;
-            const noteEn = `Black one-coat dE2000=${evaluation.singleDE.toFixed(2)}, black two-coat dE2000=${evaluation.dE.toFixed(2)}, white two-coat dE2000=${evaluation.whiteDE.toFixed(2)}, black-white substrate shift dE=${evaluation.substrateShift.toFixed(2)}, model spread dE=${evaluation.modelSpread.toFixed(2)}, reference confidence=${confidencePct}%. Spectral coverage: GOLDEN measured=${exactPct}%, CHSOS/anchored proxy=${proxyPct}%, gaps=${familyGap}; ${TRANSLATIONS.en.composition_sources} Check the proxy spectra against current-lot dry drawdowns. ${spreadRisk ? 'Model disagreement is high; confirm with a physical drawdown. ' : ''}${evaluation.grade === 'fail' ? 'The model assigns this recipe a high risk.' : 'Still calibrate with a physical drawdown.'}`;
-            const noteJa = `黒下地一層dE2000=${evaluation.singleDE.toFixed(2)}、黒下地二層dE2000=${evaluation.dE.toFixed(2)}、白下地二層dE2000=${evaluation.whiteDE.toFixed(2)}、黒白下地差dE=${evaluation.substrateShift.toFixed(2)}、モデル差dE=${evaluation.modelSpread.toFixed(2)}、参考信頼度=${confidencePct}%。スペクトルカバレッジ：GOLDEN実測=${exactPct}%、CHSOS/アンカープロキシ=${proxyPct}%、不足=${familyGap}。${TRANSLATIONS.ja.composition_sources} 代用スペクトルは現行ロットの乾燥塗膜で検証してください。${spreadRisk ? 'モデル差が大きいため、必ず実塗装で確認してください。' : ''}${evaluation.grade === 'fail' ? 'この配合のモデルリスクは高めです。' : '実塗装サンプルで校正してください。'}`;
+            const noteZh = `黑底一遍dE2000=${evaluation.singleDE.toFixed(2)}，黑底两遍dE2000=${evaluation.dE.toFixed(2)}，白底两遍dE2000=${evaluation.whiteDE.toFixed(2)}，黑白基材差异dE=${evaluation.substrateShift.toFixed(2)}，模型分歧dE=${evaluation.modelSpread.toFixed(2)}，参考数据评分=${confidencePct}/100。光谱覆盖：GOLDEN实测=${exactPct}%，CHSOS/锚定代理=${proxyPct}%，缺口=${familyGap}；${TRANSLATIONS.zh.composition_sources} 代理光谱与当前批次干膜之间的差异仍需用实测刮样校准。${spreadRisk ? '模型分歧偏大，必须刮样确认。' : ''}${evaluation.grade === 'fail' ? '此配方在模型中属于高风险。' : '仍需用实际刮样校准。'}`;
+            const noteEn = `Black one-coat dE2000=${evaluation.singleDE.toFixed(2)}, black two-coat dE2000=${evaluation.dE.toFixed(2)}, white two-coat dE2000=${evaluation.whiteDE.toFixed(2)}, black-white substrate shift dE=${evaluation.substrateShift.toFixed(2)}, model spread dE=${evaluation.modelSpread.toFixed(2)}, reference-data score=${confidencePct}/100. Spectral coverage: GOLDEN measured=${exactPct}%, CHSOS/anchored proxy=${proxyPct}%, gaps=${familyGap}; ${TRANSLATIONS.en.composition_sources} Check the proxy spectra against current-lot dry drawdowns. ${spreadRisk ? 'Model disagreement is high; confirm with a physical drawdown. ' : ''}${evaluation.grade === 'fail' ? 'The model assigns this recipe a high risk.' : 'Still calibrate with a physical drawdown.'}`;
+            const noteJa = `黒下地一層dE2000=${evaluation.singleDE.toFixed(2)}、黒下地二層dE2000=${evaluation.dE.toFixed(2)}、白下地二層dE2000=${evaluation.whiteDE.toFixed(2)}、黒白下地差dE=${evaluation.substrateShift.toFixed(2)}、モデル差dE=${evaluation.modelSpread.toFixed(2)}、参考データ評価=${confidencePct}/100。スペクトルカバレッジ：GOLDEN実測=${exactPct}%、CHSOS/アンカープロキシ=${proxyPct}%、不足=${familyGap}。${TRANSLATIONS.ja.composition_sources} 代用スペクトルは現行ロットの乾燥塗膜で検証してください。${spreadRisk ? 'モデル差が大きいため、必ず実塗装で確認してください。' : ''}${evaluation.grade === 'fail' ? 'この配合のモデルリスクは高めです。' : '実塗装サンプルで校正してください。'}`;
             elements.simulationNote.textContent = currentLanguage === 'zh' ? noteZh : currentLanguage === 'ja' ? noteJa : noteEn;
         }
 
@@ -518,13 +531,8 @@
         }
 
         function getCandidateRisk(metrics, labels) {
-            const key = metrics?.grade === 'excellent'
-                ? 'candidate_risk_low'
-                : metrics?.grade === 'fail'
-                  ? 'candidate_risk_high'
-                  : 'candidate_risk_medium';
             const disagreement = Number.isFinite(metrics?.modelSpread) ? `${metrics.modelSpread.toFixed(2)} dE` : '--';
-            return `${disagreement} / ${labels[key]}`;
+            return `${disagreement} / ${labels[`grade_${metrics?.grade}`] || '--'}`;
         }
 
         function renderCandidateSelector() {
@@ -567,7 +575,7 @@
 
         function generateReferenceRecipe(notify = true) {
             if (!currentState.ral || currentState.ral.ral === 'RAL') {
-                showNotification("zh" === currentLanguage ? "请先选择颜色" : "Select a RAL color", "error");
+                showNotification(TRANSLATIONS[currentLanguage].select_first, "error");
                 return;
             }
 
@@ -625,11 +633,16 @@
         function switchLanguage(l) {
             currentLanguage = l; document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
             const trans = TRANSLATIONS[l];
+            elements.notification.hidden = true;
+            elements.searchSuggestions.classList.add('hidden');
             document.querySelectorAll(`[data-i18n]`).forEach(el => { if(trans[el.dataset.i18n]) el.textContent = trans[el.dataset.i18n]; });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { 
                 const k = el.getAttribute('data-i18n-placeholder'); if (trans[k]) el.placeholder = trans[k]; 
             });
             
+            document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+                el.setAttribute('aria-label', trans[el.dataset.i18nAria]);
+            });
             document.title = `MOOCOW · ${trans.work_title}`;
             document.querySelectorAll('.lang-btn').forEach(button => {
                 button.classList.toggle('active', button.dataset.lang === l);
@@ -659,16 +672,17 @@
         }
 
         function pigmentSourceInfo(code, p) {
+            const labels = TRANSLATIONS[currentLanguage];
             const assumedUnit = currentLanguage === 'zh' ? '单位按g/mL假定' : currentLanguage === 'ja' ? '単位はg/mLと仮定' : 'unit assumed as g/mL';
             const estimatedDensity = currentLanguage === 'zh' ? '密度为估计值' : currentLanguage === 'ja' ? '密度は推定値' : 'density estimated';
             const provisionalMapping = currentLanguage === 'zh' ? '密度映射待确认' : currentLanguage === 'ja' ? '密度対応は要確認' : 'density mapping provisional';
             return [
               p.ci ? `CI ${p.ci}` : null,
-              p.ciSupplierNumber ? `Supplier C.I. No. ${p.ciSupplierNumber}` : null,
+              p.ciSupplierNumber ? `${labels.supplier_ci} ${p.ciSupplierNumber}` : null,
               formatPigmentContent(code, p),
-              p.density ? `${p.density} g/mL wet (${p.densityUnitStatus === 'estimated_not_measured' ? estimatedDensity : assumedUnit})` : null,
+              p.density ? `${labels.wet_density} ${p.density} g/mL (${p.densityUnitStatus === 'estimated_not_measured' ? estimatedDensity : assumedUnit})` : null,
               p.densityMappingStatus === 'provisional_brand_mismatch' ? provisionalMapping : null,
-              p.referenceConfidence ? `ref ${p.referenceConfidence}` : null
+              p.referenceConfidence ? `${labels.spectral_reference} ${labels[`rating_${p.referenceConfidence}`]}` : null
             ].filter(Boolean).join(' / ');
         }
 
@@ -712,7 +726,7 @@
                     hiding: '两遍模型遮盖率估算',
                     substrate: '黑白基材差异 dE2000',
                     spread: '模型分歧 dE2000',
-                    confidence: '模型参考可信度',
+                    confidence: '参考数据评分',
                     familyEvidence: '光谱覆盖（GOLDEN实测 / CHSOS·锚定代理）',
                     status: '模型状态',
                     candidate: '配方来源',
@@ -741,7 +755,7 @@
                     hiding: 'Two-coat model hiding estimate',
                     substrate: 'Black-white substrate shift dE2000',
                     spread: 'Model disagreement dE2000',
-                    confidence: 'Model reference confidence',
+                    confidence: 'Reference-data score',
                     familyEvidence: 'Spectral coverage (GOLDEN measured / CHSOS-anchored proxy)',
                     status: 'Model status',
                     candidate: 'Recipe source',
@@ -761,25 +775,25 @@
                 },
                 ja: {
                     title: 'MooCow 調色配合',
-                    volume: '基材容量',
+                    volume: 'ベース塗料の容量',
                     oneCoat: '黒下地一層モデル dE2000',
                     twoCoat: '黒下地二層モデル dE2000',
                     whiteTwoCoat: '白下地二層モデル dE2000',
                     hiding: '二層モデル隠蔽率推定',
                     substrate: '黒白下地差 dE2000',
                     spread: 'モデル差 dE2000',
-                    confidence: 'モデル参考信頼度',
+                    confidence: '参考データ評価',
                     familyEvidence: 'スペクトルカバレッジ（GOLDEN実測 / CHSOS・アンカープロキシ）',
                     status: 'モデル状態',
                     candidate: '配合の種類',
                     manualCandidate: '手動配合',
                     preset: 'プリセット配合',
-                    appliedDose: '基材1 Lあたりの色材湿潤質量',
+                    appliedDose: 'ベース塗料1 Lあたりの色材湿潤質量',
                     totalMass: '色材湿潤質量の合計',
                     policy: 'モデル候補の探索条件',
-                    policyDetail: '総量106g/L；0.5g/L グリッド；活性色浆>=1.0g/L；最大4種；装置方針または物理精度は未検証。',
+                    policyDetail: '総量106g/L、0.5g/L刻み。使用する色材は各1.0g/L以上、最大4種。設備による計量精度と実際の塗膜色は未検証です。',
                     wetVolume: '公称湿潤体積',
-                    totalWetVolume: '色浆公称湿潤体積合計',
+                    totalWetVolume: '色材の公称湿潤体積合計',
                     wetVolumeUnavailable: '湿潤体積は利用不可',
                     densityUnitAssumption: '原表に単位なし、g/mLと仮定',
                     densityEstimated: '密度は推定値（購入後に実測）',
@@ -789,6 +803,7 @@
                     warning: '重要：上記は画面上のモデル推定であり、実測値や生産合格判定ではありません。生産前に必ず実物の塗り板を作成し、測色計と目視で確認してください。'
                 }
             };
+            const common = TRANSLATIONS[currentLanguage];
             const labels = exportLabels[currentLanguage] || exportLabels.en;
             const selectedCandidate = currentState.generatedCandidates.find(candidate => candidate.id === currentState.selectedCandidateId);
             const volumeLabel = elements.volumeSelect.selectedOptions[0].textContent;
@@ -812,10 +827,10 @@
                     if (p.densityMappingStatus === 'provisional_brand_mismatch') t += ` | ${labels.provisionalDensityMapping}`;
                     if (p.batchNo) t += ` | ${{ zh: "批次", en: "Lot", ja: "ロット" }[currentLanguage]} ${p.batchNo}`;
                     if (p.ci) t += ` | CI ${p.ci}`;
-                    if (p.ciSupplierNumber) t += ` | Supplier C.I. No. ${p.ciSupplierNumber}`;
+                    if (p.ciSupplierNumber) t += ` | ${common.supplier_ci} ${p.ciSupplierNumber}`;
                     if (p.pigmentContent) t += ` | ${formatPigmentContent(code, p)}`;
-                    if (p.referenceConfidence) t += ` | 光谱参考 ${p.referenceConfidence}`;
-                    if (p.aliases?.length) t += ` | 供应商别名 ${p.aliases.join('/')}`;
+                    if (p.referenceConfidence) t += ` | ${common.spectral_reference} ${common[`rating_${p.referenceConfidence}`]}`;
+                    if (p.aliases?.length) t += ` | ${common.supplier_alias} ${p.aliases.join('/')}`;
                     t += `\n`;
                 }
             });
@@ -832,12 +847,12 @@
                 t += `\n${labels.hiding}: ${(e.double.alpha * 100).toFixed(1)}%`;
                 t += `\n${labels.substrate}: ${e.substrateShift.toFixed(2)}`;
                 t += `\n${labels.spread}: ${e.modelSpread.toFixed(2)}`;
-                t += `\n${labels.confidence}: ${Math.round((e.referenceTrust || 0) * 100)}%`;
+                t += `\n${labels.confidence}: ${Math.round((e.referenceTrust || 0) * 100)}/100`;
                 if (e.familySpectralCoverage) {
                     const f = e.familySpectralCoverage;
-                    const gaps = f.missingCi.length ? f.missingCi.join('/') : 'none';
-                    const proxies = f.proxyCi?.length ? f.proxyCi.join('/') : 'none';
-                    t += `\n${labels.familyEvidence}: GOLDEN ${Math.round(f.exactFraction * 100)}% | CHSOS/anchored proxy ${Math.round((f.proxyFraction || 0) * 100)}% (${proxies}) | gaps ${gaps}`;
+                    const gaps = f.missingCi.length ? f.missingCi.join('/') : common.none;
+                    const proxies = f.proxyCi?.length ? f.proxyCi.join('/') : common.none;
+                    t += `\n${labels.familyEvidence}: GOLDEN ${Math.round(f.exactFraction * 100)}% | ${common.coverage_proxy} ${Math.round((f.proxyFraction || 0) * 100)}% (${proxies}) | ${common.coverage_gaps} ${gaps}`;
                 }
                 t += `\n${labels.status}: ${elements.hidingStatus.textContent}`;
             }
@@ -900,7 +915,7 @@
             const field = e.target;
             const slider = document.getElementById(`slider${field.dataset.paint}`);
             if (!field.validity.valid) {
-                showNotification(field.validationMessage, 'error');
+                showNotification(`${TRANSLATIONS[currentLanguage].invalid_dose} (${field.min}–${field.max} g, Δ ${field.step} g)`, 'error');
                 field.value = slider.value;
                 return;
             }
@@ -915,9 +930,9 @@
         });
         
         elements.ralSearch.addEventListener('input', e => {
-            const term = e.target.value.trim().toLowerCase();
+            const term = e.target.value.normalize('NFKC').trim().toLowerCase();
             if (!term) { elements.searchSuggestions.classList.add('hidden'); return; }
-            const matches = ralPaintMap.filter(color => [color.ral, color.name_en, color.name_zh, color.name_ja].some(name => name?.toLowerCase().includes(term))).slice(0, 8);
+            const matches = ralPaintMap.filter(color => [color.ral, color.name_en, color.name_zh, getTargetColorName(color, 'ja')].some(name => name?.normalize('NFKC').toLowerCase().includes(term))).slice(0, 8);
             elements.searchSuggestions.innerHTML = matches.map(color =>
                 `<button type="button" class="search-result" data-ral="${color.ral}"><i style="--chip:${color.hex}" aria-hidden="true"></i><b>${color.ral}</b><small>${getTargetColorName(color, currentLanguage)}</small></button>`
             ).join('') || `<p class="no-results">${TRANSLATIONS[currentLanguage].no_matches}</p>`;

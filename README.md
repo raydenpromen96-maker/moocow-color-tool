@@ -85,6 +85,7 @@
 - **中文（简体）** - 默认语言，完整的中文界面
 - **English** - Full English interface with professional terminology
 - **日本語** - 完全な日本語インターフェース
+- 日文显示与搜索使用本工具为 193 个常规色整理的参考译名。跨语言核对配方时请使用 RAL 色号。
 - 实时语言切换，无需刷新页面
 
 ### 🎨 专业调色功能 / Professional Color Mixing / プロフェッショナル調色機能

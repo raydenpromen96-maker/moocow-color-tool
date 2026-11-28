@@ -21,6 +21,17 @@ test('page loads the shared catalog and production runtime after their dependenc
   assert.ok(productionRuntime > familySpectra);
 });
 
+test('Japanese display translations cover every selectable target without changing the QTC data', () => {
+  const names = require('../src/ral-names-ja.js');
+  const catalog = require('../src/paint-catalog.js');
+  const targets = catalog.buildMixableTargets(require('../src/qtc-ral-classic.js'));
+  assert.deepEqual(Object.keys(names).sort(), targets.map(target => target.code).sort());
+  for (const { code, name_en } of targets) {
+    assert.notEqual(names[code], name_en);
+    assert.match(names[code], /[\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Han}]/u);
+  }
+});
+
 test('page delegates target construction and model search to the shared runtime', () => {
   assert.match(html, /window\.MooCowPaintCatalog\.buildMixableTargets\(targetCatalogue\)/);
   assert.match(html, /window\.MooCowProductionRuntime\.create\(\{/);
