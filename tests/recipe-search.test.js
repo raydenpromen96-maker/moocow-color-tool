@@ -44,6 +44,7 @@ test('exports the recipe search API in CommonJS and browser UMD contexts', () =>
   assert.deepEqual(Object.keys(RecipeSearch).sort(), [
     'canonicalizeDoseRecipe',
     'recipeSupportKey',
+    'refineGridCandidates',
     'searchCandidates',
     'selectDiverseCandidates',
     'supportDistance'
@@ -61,6 +62,20 @@ test('canonicalizes doses to the default provisional constraints', () => {
 
   assertCanonical(recipe);
   assert.deepEqual(Object.keys(recipe), ['A', 'B', 'C', 'Q']);
+});
+
+test('quantization and support refinement keep a legal 104/1/1 recipe exactly', () => {
+  const recipe = Object.freeze({ A: 104, B: 1, C: 1 });
+  const quantized = RecipeSearch.canonicalizeDoseRecipe(recipe);
+  assert.deepEqual(quantized, recipe);
+  assert.deepEqual(RecipeSearch.canonicalizeDoseRecipe(quantized), recipe);
+  assert.deepEqual(RecipeSearch.canonicalizeDoseRecipe({ A: 104.02, B: 0.98, C: 1 }), recipe);
+  const [result] = RecipeSearch.searchCandidates({
+    catalog: ['A', 'B', 'C'], seeds: [recipe], maxSupports: 1, policy: { candidateCount: 1 },
+    evaluate: blend => ({ score: Math.abs(104 - blend.A) + Math.abs(1 - blend.B) })
+  });
+  assert.deepEqual(result.recipe, recipe);
+  assert.equal(result.score, 0);
 });
 
 test('search candidates are canonical, model-only, and use unique supports', () => {
@@ -208,6 +223,48 @@ test('zero refinement budget performs no transfer evaluations for a three-colour
     maxRefinementSteps: 0
   });
 
-  assert.equal(evaluatedRecipes.length, 1 + 2 * 2);
+  assert.equal(evaluatedRecipes.length, 1 + 2);
   evaluatedRecipes.forEach(recipe => assert.equal(RecipeSearch.recipeSupportKey(recipe), 'A|B|C'));
+});
+
+test('grid refinement keeps a trace tint on its chosen dose and preserves the input blend', () => {
+  const recipe = Object.freeze({ A: 102, B: 2, C: 2 });
+  const evaluate = blend => ({ score: Math.abs((blend.A || 0) - 103) + Math.abs((blend.B || 0) - 1) });
+  const seed = { recipe, supportKey: 'A|B|C', score: evaluate(recipe).score, metrics: evaluate(recipe) };
+  const [result] = RecipeSearch.refineGridCandidates([seed], ['A', 'B', 'C'], evaluate, { candidateCount: 1 });
+  assert.deepEqual(result.recipe, { A: 103, B: 1, C: 2 });
+  assert.deepEqual(result.metrics, evaluate(result.recipe));
+  assert.deepEqual(seed.recipe, { A: 102, B: 2, C: 2 });
+});
+
+test('grid refinement can replace one pigment with an eligible pigment at the support limit', () => {
+  const recipe = { A: 100, B: 6 };
+  const evaluate = blend => ({ score: Math.abs((blend.C || 0) - 6) + Math.abs((blend.A || 0) - 100) });
+  const seed = { recipe, supportKey: 'A|B', score: 6, metrics: evaluate(recipe) };
+  const policy = { candidateCount: 1, maxActive: 2 };
+  const [result] = RecipeSearch.refineGridCandidates([seed], ['A', 'B', 'C'], evaluate, policy);
+  assert.deepEqual(result.recipe, { A: 100, C: 6 });
+  const [stockOnly] = RecipeSearch.refineGridCandidates([seed], ['A', 'B'], evaluate, policy);
+  assert.deepEqual(stockOnly.recipe, recipe);
+});
+
+test('a better rounded score cannot replace the leader with a worse exact colour difference', () => {
+  const evaluate = recipe => {
+    if (recipe.A === 106) return { score: 3, dE: 1.301 };
+    if (recipe.B === 106) return { score: 5, dE: 1.5 };
+    if (recipe.C === 106) return { score: 2, dE: 1.304 };
+    return { score: 10, dE: 2 };
+  };
+  const seeds = [{ A: 106 }, { B: 106 }].map(recipe => ({
+    recipe, metrics: evaluate(recipe), score: evaluate(recipe).score
+  }));
+  const [best] = RecipeSearch.refineGridCandidates(seeds, ['A', 'B', 'C'], evaluate, { maxActive: 1 },
+    (current, trial) => trial.dE <= current.dE);
+  assert.deepEqual(best.recipe, { A: 106 });
+});
+test('search skips supports that cannot fit the minimum dose', () => {
+  const policy = { totalGpl: 3, gridGpl: 1, minActiveGpl: 2, maxActive: 4 };
+  const candidates = RecipeSearch.searchCandidates({ catalog: ['A', 'B', 'C', 'D'], policy, evaluate: () => ({ score: 0 }) });
+  assert.equal(candidates.length, 3);
+  for (const { recipe } of candidates) assert.deepEqual(Object.values(recipe), [3]);
 });

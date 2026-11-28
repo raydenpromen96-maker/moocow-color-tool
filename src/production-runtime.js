@@ -23,6 +23,8 @@
   const CANDIDATE_SEARCH_BOUNDS = Object.freeze({ maxSupports: 30, maxRefinementSteps: 60 });
   const BLACK_SUBSTRATE_RGB = Object.freeze([0, 0, 0]);
   const WHITE_SUBSTRATE_RGB = Object.freeze([255, 255, 255]);
+  const BLACK_XYZ = Object.freeze([0, 0, 0]);
+  const D65_WHITE_XYZ = Object.freeze([95.047, 100, 108.883]);
   const TWO_COAT_PASS_DE = 3.0;
   const TWO_COAT_WARNING_DE = 6.0;
 
@@ -100,19 +102,17 @@
       return xyzToRgb(x, y, z);
     }
 
-    function spectrumToRgb(curve) {
-      const normalized = normalizeCurve(curve);
-      if (!normalized) return null;
+    function spectrumToXyz(reflectance) {
       let X = 0, Y = 0, Z = 0, whiteX = 0, whiteY = 0, whiteZ = 0;
-      normalized.forEach((reflectance, index) => {
+      reflectance.forEach((value, index) => {
         const illuminant = D65_30NM[index];
         const cx = CIE_1931_2DEG_30NM.x[index];
         const cy = CIE_1931_2DEG_30NM.y[index];
         const cz = CIE_1931_2DEG_30NM.z[index];
-        X += reflectance * illuminant * cx; Y += reflectance * illuminant * cy; Z += reflectance * illuminant * cz;
+        X += value * illuminant * cx; Y += value * illuminant * cy; Z += value * illuminant * cz;
         whiteX += illuminant * cx; whiteY += illuminant * cy; whiteZ += illuminant * cz;
       });
-      return xyzToRgb((X / whiteX) * 95.047, (Y / whiteY) * 100, (Z / whiteZ) * 108.883);
+      return [(X / whiteX) * D65_WHITE_XYZ[0], (Y / whiteY) * D65_WHITE_XYZ[1], (Z / whiteZ) * D65_WHITE_XYZ[2]];
     }
 
     function getReferenceTrust(pigment) {
@@ -141,8 +141,9 @@
           ? pigment.referenceSpectrum
           : (FamilySpectra?.PROFILES[pigment.ci]?.reflectance ?? null);
         pigment.referenceSpectrum = normalizeCurve(sourceSpectrum);
+        pigment.referenceKs = pigment.referenceSpectrum?.map(getKS) || null;
         pigment.familySpectralProfile = FamilySpectra?.PROFILES[pigment.ci] || null;
-        pigment.spectralRgb = pigment.referenceSpectrum ? spectrumToRgb(pigment.referenceSpectrum) : pigment.physicsRgb;
+        pigment.spectralRgb = pigment.referenceSpectrum ? xyzToRgb(...spectrumToXyz(pigment.referenceSpectrum)) : pigment.physicsRgb;
         pigment.referenceWeight = getReferenceTrust(pigment);
         const angle = Math.atan2(pigment.lab[2], pigment.lab[1]) * 180 / Math.PI;
         pigment.hue = angle < 0 ? angle + 360 : angle;
@@ -250,37 +251,24 @@
       ];
     }
 
-    function simulateMixReferenceSpectra(entries) {
-      if (!entries.length) return null;
-      const curves = entries.map(({ pigment }) => normalizeCurve(pigment.referenceSpectrum));
-      if (curves.some(curve => !curve)) return null;
+    function mixSpectralXyz(entries) {
+      if (!entries.length || entries.some(({ pigment }) => !pigment.referenceKs)) return null;
       const ks = SPECTRAL_WAVELENGTHS.map(() => 0);
       let totalWeight = 0;
-      entries.forEach(({ weight, pigment }, entryIndex) => {
-        const curve = curves[entryIndex];
+      entries.forEach(({ weight, pigment }) => {
         // 有效颜料质量 = 色浆克数 × 官方颜料含量%（pigmentContent），与
         // experiments/whatif-real-spectra.mjs 验证过的模型一致；未公开含量按 40% 兜底。
         const effectiveWeight = weight * (Number(pigment.pigmentContent) || 40) / 100;
         totalWeight += effectiveWeight;
-        curve.forEach((reflectance, index) => { ks[index] += effectiveWeight * getKS(reflectance); });
+        pigment.referenceKs.forEach((value, index) => { ks[index] += effectiveWeight * value; });
       });
       if (totalWeight === 0) return null;
-      return spectrumToRgb(ks.map(value => getRfromKS(value / totalWeight)));
+      return spectrumToXyz(ks.map(value => getRfromKS(value / totalWeight)));
     }
 
     function estimateReferenceTrust(entries) {
       if (!entries.length) return 0;
       return entries.reduce((sum, { pigment, fraction }) => sum + fraction * getReferenceTrust(pigment), 0);
-    }
-
-    function blendRgbModels(primaryRgb, secondaryRgb, primaryWeight) {
-      // 保留未使用：v5 起光谱模型直接呈色，不再按可信度与 3 通道模型混合。
-      const weight = Math.max(0, Math.min(1, primaryWeight));
-      return primaryRgb.map((channel, index) => {
-        const primary = srgbToLinear(channel / 255);
-        const secondary = srgbToLinear(secondaryRgb[index] / 255);
-        return linearToRgbFloat(primary * weight + secondary * (1 - weight));
-      });
     }
 
     function simulateMix(recipe, options = {}) {
@@ -289,14 +277,16 @@
       // 11 点光谱 K-M 为主模型；任一支色浆缺实测光谱时整体回落到旧 3 通道
       // K/S 近似（fail-closed，不用部分光谱归一化）。kmRgb 仍保留为模型分歧
       // 指标 modelSpread 的对照，不再参与呈色。
-      const referenceRgb = simulateMixReferenceSpectra(entries);
-      if (referenceRgb) return referenceRgb;
+      const xyz = mixSpectralXyz(entries);
+      if (xyz) return xyzToRgb(...xyz);
       return simulateMixKsRgb(entries);
     }
 
     function calculateHidingAlpha(recipe, coats = 2, options = {}) {
-      const entries = getRecipeEntries(recipe, options);
-      if (!entries.length) return 0;
+      return hidingAlpha(opticalDepthFor(getRecipeEntries(recipe, options)), coats);
+    }
+
+    function opticalDepthFor(entries) {
       let opticalLoad = 0;
       entries.forEach(({ pigment, gramsPerLiter, fraction }) => {
         const load = Math.max(0, gramsPerLiter);
@@ -307,7 +297,10 @@
         const blackBoost = pigment === catalog.BK7H ? 1.15 : 1.0;
         opticalLoad += load * hiding * tint * getPigmentLoadFactor(pigment) * ciScatterBoost * whiteBoost * blackBoost * (0.65 + 0.35 * fraction);
       });
-      const opticalDepth = opticalLoad / 52;
+      return opticalLoad / 52;
+    }
+
+    function hidingAlpha(opticalDepth, coats) {
       return Math.max(0, Math.min(0.995, 1 - Math.exp(-opticalDepth * coats)));
     }
 
@@ -319,10 +312,24 @@
       });
     }
 
+    function overSubstrate(topRgb, spectralXyz, substrateRgb, alpha) {
+      if (!spectralXyz) {
+        const rgb = blendLinear(topRgb, substrateRgb, alpha);
+        return { rgb, lab: rgbToLab(...rgb), alpha, topRgb };
+      }
+      // Blend the coating and substrate in linear XYZ. A display can clip a spectral
+      // colour, so derive its Lab and its preview separately from this same prediction.
+      const background = substrateRgb.every(channel => channel === 0) ? BLACK_XYZ
+        : substrateRgb.every(channel => channel === 255) ? D65_WHITE_XYZ : ColorCore.rgbToXyz(...substrateRgb);
+      const xyz = spectralXyz.map((channel, i) => channel * alpha + background[i] * (1 - alpha));
+      return { rgb: xyzToRgb(...xyz), lab: ColorCore.xyzToLab(...xyz), alpha, topRgb };
+    }
+
     function simulateOverSubstrate(recipe, substrateRgb = BLACK_SUBSTRATE_RGB, coats = 2, options = {}) {
-      const topRgb = simulateMix(recipe, options);
-      const alpha = calculateHidingAlpha(recipe, coats, options);
-      return { rgb: blendLinear(topRgb, substrateRgb, alpha), alpha, topRgb };
+      const entries = getRecipeEntries(recipe, options);
+      const xyz = mixSpectralXyz(entries);
+      const topRgb = xyz ? xyzToRgb(...xyz) : simulateMixKsRgb(entries);
+      return overSubstrate(topRgb, xyz, substrateRgb, hidingAlpha(opticalDepthFor(entries), coats));
     }
 
     function resolveTargetColor(targetColor) {
@@ -339,22 +346,24 @@
       const entries = getRecipeEntries(recipe, options);
       const { targetRgb, targetLab, targetLabSource } = resolveTargetColor(targetColor);
       const kmRgb = simulateMixKsRgb(entries);
-      const referenceRgb = simulateMixReferenceSpectra(entries);
+      const spectralXyz = mixSpectralXyz(entries);
+      const referenceRgb = spectralXyz ? xyzToRgb(...spectralXyz) : null;
       const referenceTrust = referenceRgb ? estimateReferenceTrust(entries) : 0;
-      const topRgb = simulateMix(recipe, options);
-      const topLab = rgbToLab(...topRgb);
-      const single = simulateOverSubstrate(recipe, BLACK_SUBSTRATE_RGB, 1, options);
-      const double = simulateOverSubstrate(recipe, BLACK_SUBSTRATE_RGB, 2, options);
-      const doubleWhite = simulateOverSubstrate(recipe, WHITE_SUBSTRATE_RGB, 2, options);
-      const singleLab = rgbToLab(...single.rgb);
-      const doubleLab = rgbToLab(...double.rgb);
-      const doubleWhiteLab = rgbToLab(...doubleWhite.rgb);
+      const topRgb = referenceRgb || kmRgb;
+      const topLab = spectralXyz ? ColorCore.xyzToLab(...spectralXyz) : rgbToLab(...topRgb);
+      const depth = opticalDepthFor(entries);
+      const single = overSubstrate(topRgb, spectralXyz, BLACK_SUBSTRATE_RGB, hidingAlpha(depth, 1));
+      const double = overSubstrate(topRgb, spectralXyz, BLACK_SUBSTRATE_RGB, hidingAlpha(depth, 2));
+      const doubleWhite = overSubstrate(topRgb, spectralXyz, WHITE_SUBSTRATE_RGB, double.alpha);
+      const singleLab = single.lab;
+      const doubleLab = double.lab;
+      const doubleWhiteLab = doubleWhite.lab;
       const dE = deltaE2000(targetLab, doubleLab);
       const singleDE = deltaE2000(targetLab, singleLab);
       const whiteDE = deltaE2000(targetLab, doubleWhiteLab);
       const topDE = deltaE2000(targetLab, topLab);
       const substrateShift = deltaE2000(doubleLab, doubleWhiteLab);
-      const modelSpread = referenceRgb ? deltaE2000(rgbToLab(...referenceRgb), rgbToLab(...kmRgb)) : 0;
+      const modelSpread = referenceRgb ? deltaE2000(topLab, rgbToLab(...kmRgb)) : 0;
       const familySpectralCoverage = FamilySpectra
         ? FamilySpectra.summarizeCoverage(entries.map(({ pigment, fraction }) => ({ ci: pigment.ci, fraction })))
         : null;
@@ -583,7 +592,18 @@
       return { recipe: cleanRecipe(best), score: bestScore };
     }
 
-    function generateCandidates(targetColor) {
+    // All stages, including continuous seed refinement, must see the same available pigments.
+    const stockedPaints = Object.fromEntries(Object.entries(catalog)
+      .filter(([, pigment]) => pigment.purchaseStatus !== 'pending_purchase'));
+    const hasPendingPaints = Object.keys(stockedPaints).length < Object.keys(catalog).length;
+    let stockedRuntime;
+
+    function generateCandidates(targetColor, options = {}) {
+      if (hasPendingPaints && options.includePendingPurchase !== true) {
+        if (!Object.keys(stockedPaints).length) return [];
+        if (!stockedRuntime) stockedRuntime = create({ ...dependencies, paintCatalog: stockedPaints });
+        return stockedRuntime.generateCandidates(targetColor);
+      }
       const targetLab = resolveTargetColor(targetColor).targetLab;
       const seedRecipes = buildSeedRecipes(targetLab, targetColor?.baseRecipe);
       const objectiveSeedProposal = seedRecipes.reduce((bestProposal, seedRecipe) => {
@@ -633,7 +653,10 @@
             modelOnly: true
           };
         });
-      return RecipeSearch.selectDiverseCandidates([...searchResults, ...constrainedProposalCandidates], CANDIDATE_SEARCH_POLICY)
+      return RecipeSearch.refineGridCandidates(
+        [...searchResults, ...constrainedProposalCandidates], catalog, evaluateCandidateGpl, CANDIDATE_SEARCH_POLICY,
+        (current, trial) => candidateFeasibilityTier(trial) < candidateFeasibilityTier(current) || trial.dE <= current.dE
+      )
         .sort(compareRecommendedCandidates)
         .map((candidate, index) => {
           const recipeGpl = { ...candidate.recipe };

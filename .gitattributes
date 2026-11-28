@@ -1,0 +1,2 @@
+# Preserve the checked-in bytes verified by the RAL regression on Windows.
+data/qtc-ral-classic.json text eol=lf

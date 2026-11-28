@@ -39,6 +39,7 @@
 
     return {
       ...resolved,
+      maxActive: Math.min(resolved.maxActive, Math.floor(totalCells / minCells)),
       totalCells,
       minCells,
       minSupportDistance,
@@ -85,14 +86,21 @@
 
     if (!entries.length) return {};
 
-    const availableCells = resolved.totalCells - entries.length * resolved.minCells;
-    const totalDose = entries.reduce((sum, entry) => sum + entry.dose, 0);
-    const allocations = entries.map(entry => {
-      const exact = availableCells * entry.dose / totalDose;
+    // Reserve a minimum only for pigments whose proportional share falls below
+    // it. Already legal doses, including trace tints, retain their original cells.
+    let availableCells = resolved.totalCells;
+    let remainingDose = entries.reduce((sum, entry) => sum + entry.dose, 0);
+    const allocations = entries.reverse().map(entry => {
+      const share = availableCells * entry.dose / remainingDose;
+      const exact = Math.max(resolved.minCells, share);
+      if (share < resolved.minCells) {
+        availableCells -= resolved.minCells;
+        remainingDose -= entry.dose;
+      }
       const whole = Math.floor(exact);
-      return { ...entry, cells: resolved.minCells + whole, remainder: exact - whole };
+      return { ...entry, cells: whole, remainder: exact - whole };
     });
-    let unallocated = availableCells - allocations.reduce((sum, entry) => sum + entry.cells - resolved.minCells, 0);
+    let unallocated = resolved.totalCells - allocations.reduce((sum, entry) => sum + entry.cells, 0);
 
     allocations
       .slice()
@@ -327,7 +335,7 @@
       best = next;
     }
 
-    return evaluateCanonical(canonicalizeOnSupport(best.recipe, support, resolved), evaluate, catalog);
+    return best;
   }
 
   function refineWithinSupport(seed, support, evaluate, catalog, resolved, maxRefinementSteps) {
@@ -348,6 +356,57 @@
       return options;
     }
     return { catalog: options, seeds, evaluate, policy };
+  }
+
+  // Work directly in integer dose cells. Reprojecting a legal blend would add the
+  // minimum dose a second time and move a small, high-strength tint off its optimum.
+  function refineGridCandidates(candidates, catalog, evaluate, policy, mayReplace = () => true) {
+    const resolved = resolvePolicy(policy);
+    const codes = catalogCodes(catalog);
+    const incumbents = selectDiverseCandidates(candidates, resolved);
+    const polished = incumbents.map(incumbent => {
+      let best = incumbent;
+      for (let pass = 0; pass < 12; pass += 1) {
+        const active = Object.keys(best.recipe).sort(compareText);
+        let next = best;
+        for (const from of active) {
+          const fromCells = Math.round(best.recipe[from] / resolved.gridGpl);
+          for (const to of codes) {
+            if (from === to) continue;
+            const toCells = Math.round((best.recipe[to] || 0) / resolved.gridGpl);
+            // Whole-dose transfers can replace a pigment even at the support limit.
+            const steps = new Set([fromCells]);
+            if (toCells || active.length < resolved.maxActive) {
+              steps.add(toCells ? 1 : resolved.minCells);
+              steps.add(4);
+              steps.add(16);
+            }
+            for (const cells of steps) {
+              const left = fromCells - cells;
+              if (left < 0 || (left > 0 && left < resolved.minCells) || toCells + cells < resolved.minCells) continue;
+              const recipe = { ...best.recipe, [to]: (toCells + cells) * resolved.gridGpl };
+              if (left) recipe[from] = left * resolved.gridGpl;
+              else delete recipe[from];
+              const ordered = Object.fromEntries(Object.keys(recipe).sort(compareText).map(code => [code, recipe[code]]));
+              const metrics = evaluate(ordered, catalog);
+              const score = metricScore(metrics);
+              if (score < candidateScore(next) && mayReplace(best.metrics, metrics)) {
+                next = { recipe: ordered, supportKey: recipeSupportKey(ordered), metrics, score, modelOnly: true };
+              }
+            }
+          }
+        }
+        if (next === best) break;
+        best = next;
+      }
+      return best;
+    });
+    // Another start may cross the leader's rounded score while having a slightly
+    // higher exact colour difference. Apply the same acceptance check to that swap.
+    const leader = incumbents[0];
+    return selectDiverseCandidates([...incumbents, ...polished.filter(candidate =>
+      compareCandidates(candidate, leader) > 0 || mayReplace(leader.metrics, candidate.metrics)
+    )], resolved);
   }
 
   function searchCandidates(options, seeds, evaluate, policy) {
@@ -400,6 +459,7 @@
     recipeSupportKey,
     supportDistance,
     selectDiverseCandidates,
+    refineGridCandidates,
     searchCandidates
   };
 }));

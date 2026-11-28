@@ -19,7 +19,7 @@
   <script src="./src/production-runtime.js"></script>
   
   <script>
-    tailwind.config = {
+    if (window.tailwind) window.tailwind.config = {
       theme: {
         extend: {
           colors: {
@@ -33,6 +33,7 @@
     }
   </script>
   
+  <style>.hidden { display: none; }</style>
   <style type="text/tailwindcss">
     @layer base {
       * { letter-spacing: 0 !important; }
@@ -155,7 +156,7 @@
       <i class="fa fa-info-circle text-primary text-base mt-0.5"></i>
       <div class="min-w-0">
         <strong class="text-slate-800 block mb-0.5" data-i18n="disclaimer_title">算法升级说明</strong>
-        <span class="text-slate-600 leading-relaxed" data-i18n="disclaimer_text">本版本采用'色相定点-亮度拟合'算法，已载入各色浆着色力(Strength)等物理数据。</span>
+        <span class="text-slate-600 leading-relaxed" data-i18n="disclaimer_text">默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。</span>
         <span class="text-slate-500 leading-relaxed block mt-1" data-i18n="target_source_notice">目标色采用千通彩 QTC 计算机模拟参考值；生产请以最新实物色卡确认。</span>
       </div>
     </div>
@@ -267,6 +268,10 @@
         <p id="simulationNote" class="text-[10px] leading-relaxed text-slate-300">比较黑白基材上的一遍/两遍施工；没有完整光谱曲线时，本结果为基于 Lab、批次强度和遮盖力的经验模拟。</p>
       </div>
       
+      <label class="flex items-center gap-2 text-sm text-slate-700">
+        <input id="includePendingPurchase" type="checkbox" class="accent-primary">
+        <span data-i18n="include_pending_purchase">生成候选时纳入待采购的 PG36 绿浆</span>
+      </label>
       <button id="generateRecipeBtn" class="primary-action">
         <i class="fa fa-magic text-secondary"></i> <span data-i18n="generate_recipe">AI 智能生成配方</span>
       </button>
@@ -356,17 +361,13 @@
      * ==========================================
      */
     const TRANSLATIONS = {
-      zh: { subtitle: "智能调色助手", disclaimer_title: "黑底遮盖模拟引擎", disclaimer_text: "已载入15支色浆（14支科莱恩CN系列+1支PG36待采购）的Lab参考值、供应商标称湿密度、GOLDEN/CHSOS实测代理光谱和科莱恩官方颜料含量%。光谱为代理数据（GOLDEN白卡刮膜实测9支、CHSOS Pigments Checker丙烯粘合剂实测4支、PG7平移+官方本色锚定PG36），投产前需按45卡实测校准替换。默认按黑色基材、清漆体系和两遍施工评估；无法覆盖或模型分歧大的颜色会提示风险。", target_color_selection: "目标颜色选择", ral_search_label: "RAL代码搜索", ral_search_placeholder: "输入代码或颜色名", ral_select_label: "RAL快速选择", select_ral_code: "选择RAL代码", current_ral: "当前RAL:", color_value: "颜色值:", paint_weight_adjustment: "颜料重量调节", volume_selection: "基料容量:", volume_hint: "(切换容量自动换算重量)", paint_ratio: "混合详情", total_pigment_weight: "总颜料重量: ", varnish_usage: "基料用量: ", per_liter_usage: "每升用量: ", mixing_ratio: "混合比例: P:B = ", add_formula: "微调 (+5%)", reset_formula: "清空颜料", recommended_recipes: "推荐配方库 (点击加载)", package_preview_export: "预览与导出", export_recipe: "导出 TXT", copy_recipe: "复制配方", share_recipe: "快捷分享", recipe_includes_title: "配方包含", generate_recipe: "生成AI候选配方", ral_palette: "RAL 颜色全集", simulation_title: "黑底模型估算", delta_e_label: "两遍模型色差", single_coat_label: "一遍黑底", double_coat_label: "两遍黑底", candidate_section: "模型候选", candidate_label: "候选", candidate_two_coat: "两遍模型 dE", candidate_active: "活性色浆", candidate_min_dose: "当前容量最小剂量", candidate_stability: "两遍遮盖 / 黑白底差", candidate_risk: "模型分歧/风险", candidate_risk_low: "模型低风险", candidate_risk_medium: "模型边界", candidate_risk_high: "模型高风险", candidate_policy: "临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；候选优先满足两遍遮盖≥96%、黑白底差≤3；非设备或物理准确度验证。" },
-      en: { subtitle: "Smart Mixing Assistant", disclaimer_title: "Black-Substrate Hiding Engine", disclaimer_text: "Loaded 15 colorants (14 Clariant CN series + 1 PG36 pending purchase) with Lab references, supplier nominal wet densities, GOLDEN/CHSOS measured proxy spectra, and official Clariant pigment contents. Spectra are proxy data (9 GOLDEN white-card drawdowns, 4 CHSOS Pigments Checker acrylic-binder measurements, PG36 from a PG7 shift fit anchored to the official masstone Lab) and must be replaced by measured 45-card calibration before production. The model assumes clear base, black substrate, and two coats; unreachable or high-disagreement colors are flagged.", target_color_selection: "Target Color", ral_search_label: "RAL Search", ral_search_placeholder: "Search code or name", ral_select_label: "Quick Selection", select_ral_code: "Select RAL Code", current_ral: "Current RAL:", color_value: "HEX Value:", paint_weight_adjustment: "Pigment Adjustment", volume_selection: "Base Volume:", volume_hint: "(Auto recalculate weights)", paint_ratio: "Mix Details", total_pigment_weight: "Total Pigment: ", varnish_usage: "Base Usage: ", per_liter_usage: "Per Liter: ", mixing_ratio: "Ratio: P:B = ", add_formula: "Fine-tune (+5%)", reset_formula: "Clear", recommended_recipes: "Recommended Recipes", package_preview_export: "Export & Preview", export_recipe: "Export TXT", copy_recipe: "Copy Recipe", share_recipe: "Share", recipe_includes_title: "Recipe Content", generate_recipe: "Generate AI Candidate", ral_palette: "RAL Palette", simulation_title: "Black-Substrate Model", delta_e_label: "Two-coat model dE", single_coat_label: "One coat", double_coat_label: "Two coats", candidate_section: "Model candidates", candidate_label: "Candidate", candidate_two_coat: "Two-coat model dE", candidate_active: "Active colorants", candidate_min_dose: "Minimum current-volume dose", candidate_stability: "Two-coat hiding / substrate shift", candidate_risk: "Model disagreement/risk", candidate_risk_low: "Lower model risk", candidate_risk_medium: "Model boundary", candidate_risk_high: "High model risk", candidate_policy: "Temporary uncalibrated model policy: 106g/L total, 0.5g/L grid, >=1.0g/L active, max4; recommendations prefer >=96% two-coat hiding and <=3 substrate shift; not verified for physical accuracy." },
-      ja: { subtitle: "スマート調色システム", disclaimer_title: "黒下地隠蔽シミュレーション", disclaimer_text: "15色の色浆（科莱恩CNシリーズ14色+PG36 1色・未購入）のLab参考値、サプライヤー公称湿潤密度、GOLDEN/CHSOS実測プロキシスペクトル、科莱恩公式顔料含有率を使用。スペクトルはプロキシデータ（GOLDEN白カード実測9色、CHSOS Pigments Checker アクリル粘合剤実測4色、PG7シフト+公式マスストーンLabアンカーのPG36）であり、生産前に45カード実測校正で置き換える必要があります。透明ベース、黒下地、二層塗装を基準に評価し、到達困難またはモデル差が大きい色はリスクとして表示します。", target_color_selection: "ターゲット色", ral_search_label: "RAL検索", ral_search_placeholder: "コードまたは色名", ral_select_label: "クイック選択", select_ral_code: "RALコードを選択", current_ral: "現在のRAL:", color_value: "カラー值:", paint_weight_adjustment: "顔料重量调整", volume_selection: "ベース容量:", volume_hint: "(容量変更で重量を再计算)", paint_ratio: "混合详细", total_pigment_weight: "総顔料重量: ", varnish_usage: "ベース材: ", per_liter_usage: "1L当たり: ", mixing_ratio: "混合比: P:B = ", add_formula: "微调整 (+5%)", reset_formula: "クリア", recommended_recipes: "推奨配合", package_preview_export: "保存とプレビュー", export_recipe: "TXT保存", copy_recipe: "コピー", share_recipe: "共有", recipe_includes_title: "内容", generate_recipe: "AI候補配合を生成", ral_palette: "RALパレット", simulation_title: "黒下地モデル", delta_e_label: "二層モデル色差", single_coat_label: "一層黒下地", double_coat_label: "二層黒下地", candidate_section: "モデル候補", candidate_label: "候補", candidate_two_coat: "二層モデル dE", candidate_active: "活性色浆", candidate_min_dose: "現在の容量での最小量", candidate_stability: "二層隠蔽 / 黒白下地差", candidate_risk: "モデル差/リスク", candidate_risk_low: "低モデルリスク", candidate_risk_medium: "モデル境界", candidate_risk_high: "高モデルリスク", candidate_policy: "仮の未校正モデル方針：総量106g/L、0.5g/L グリッド、活性色浆 >=1.0g/L、最大4種。推奨は二層隠蔽96%以上・黒白下地差3以下を優先します。物理精度は未検証です。" }
+      zh: { subtitle: "智能调色助手", disclaimer_title: "黑底遮盖模拟引擎", disclaimer_text: "默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。", target_color_selection: "目标颜色选择", ral_search_label: "RAL代码搜索", ral_search_placeholder: "输入代码或颜色名", ral_select_label: "RAL快速选择", select_ral_code: "选择RAL代码", current_ral: "当前RAL:", color_value: "颜色值:", paint_weight_adjustment: "颜料重量调节", volume_selection: "基料容量:", volume_hint: "(切换容量自动换算重量)", paint_ratio: "混合详情", total_pigment_weight: "总颜料重量: ", varnish_usage: "基料用量: ", per_liter_usage: "每升用量: ", mixing_ratio: "混合比例: P:B = ", add_formula: "微调 (+5%)", reset_formula: "清空颜料", recommended_recipes: "推荐配方库 (点击加载)", package_preview_export: "预览与导出", export_recipe: "导出 TXT", copy_recipe: "复制配方", share_recipe: "快捷分享", recipe_includes_title: "配方包含", generate_recipe: "生成AI候选配方", ral_palette: "RAL 颜色全集", simulation_title: "黑底模型估算", delta_e_label: "两遍模型色差", single_coat_label: "一遍黑底", double_coat_label: "两遍黑底", candidate_section: "模型候选", candidate_label: "候选", candidate_two_coat: "两遍模型 dE", candidate_active: "活性色浆", candidate_min_dose: "当前容量最小剂量", candidate_stability: "两遍遮盖 / 黑白底差", candidate_risk: "模型分歧/风险", candidate_risk_low: "模型低风险", candidate_risk_medium: "模型边界", candidate_risk_high: "模型高风险", candidate_policy: "临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；候选优先满足两遍遮盖≥96%、黑白底差≤3；非设备或物理准确度验证。" },
+      en: { subtitle: "Smart Mixing Assistant", disclaimer_title: "Black-Substrate Hiding Engine", disclaimer_text: "The default model uses 14 stocked colorants in clear base over black, applied in two coats. Their Lab references were transcribed from historical images. The measurement conditions are undocumented. Optional PG36 uses a GOLDEN masstone Lab reference. Check the result on a dry drawdown from the current lot.", target_color_selection: "Target Color", ral_search_label: "RAL Search", ral_search_placeholder: "Search code or name", ral_select_label: "Quick Selection", select_ral_code: "Select RAL Code", current_ral: "Current RAL:", color_value: "HEX Value:", paint_weight_adjustment: "Pigment Adjustment", volume_selection: "Base Volume:", volume_hint: "(Auto recalculate weights)", paint_ratio: "Mix Details", total_pigment_weight: "Total Pigment: ", varnish_usage: "Base Usage: ", per_liter_usage: "Per Liter: ", mixing_ratio: "Ratio: P:B = ", add_formula: "Fine-tune (+5%)", reset_formula: "Clear", recommended_recipes: "Recommended Recipes", package_preview_export: "Export & Preview", export_recipe: "Export TXT", copy_recipe: "Copy Recipe", share_recipe: "Share", recipe_includes_title: "Recipe Content", generate_recipe: "Generate AI Candidate", ral_palette: "RAL Palette", simulation_title: "Black-Substrate Model", delta_e_label: "Two-coat model dE", single_coat_label: "One coat", double_coat_label: "Two coats", candidate_section: "Model candidates", candidate_label: "Candidate", candidate_two_coat: "Two-coat model dE", candidate_active: "Active colorants", candidate_min_dose: "Minimum current-volume dose", candidate_stability: "Two-coat hiding / substrate shift", candidate_risk: "Model disagreement/risk", candidate_risk_low: "Lower model risk", candidate_risk_medium: "Model boundary", candidate_risk_high: "High model risk", candidate_policy: "Temporary uncalibrated model policy: 106g/L total, 0.5g/L grid, >=1.0g/L active, max4; recommendations prefer >=96% two-coat hiding and <=3 substrate shift; not verified for physical accuracy." },
+      ja: { subtitle: "スマート調色システム", disclaimer_title: "黒下地隠蔽シミュレーション", disclaimer_text: "標準の試算では、在庫の14色を透明ベースに調色し、黒下地に二層塗装します。14色の Lab 参考値は過去の画像から転記され、測定条件は記録されていません。未購入の PG36 には GOLDEN の原色 Lab を使用します。現行ロットの乾燥塗膜で調色結果を確認してください。", target_color_selection: "ターゲット色", ral_search_label: "RAL検索", ral_search_placeholder: "コードまたは色名", ral_select_label: "クイック選択", select_ral_code: "RALコードを選択", current_ral: "現在のRAL:", color_value: "カラー值:", paint_weight_adjustment: "顔料重量调整", volume_selection: "ベース容量:", volume_hint: "(容量変更で重量を再计算)", paint_ratio: "混合详细", total_pigment_weight: "総顔料重量: ", varnish_usage: "ベース材: ", per_liter_usage: "1L当たり: ", mixing_ratio: "混合比: P:B = ", add_formula: "微调整 (+5%)", reset_formula: "クリア", recommended_recipes: "推奨配合", package_preview_export: "保存とプレビュー", export_recipe: "TXT保存", copy_recipe: "コピー", share_recipe: "共有", recipe_includes_title: "内容", generate_recipe: "AI候補配合を生成", ral_palette: "RALパレット", simulation_title: "黒下地モデル", delta_e_label: "二層モデル色差", single_coat_label: "一層黒下地", double_coat_label: "二層黒下地", candidate_section: "モデル候補", candidate_label: "候補", candidate_two_coat: "二層モデル dE", candidate_active: "活性色浆", candidate_min_dose: "現在の容量での最小量", candidate_stability: "二層隠蔽 / 黒白下地差", candidate_risk: "モデル差/リスク", candidate_risk_low: "低モデルリスク", candidate_risk_medium: "モデル境界", candidate_risk_high: "高モデルリスク", candidate_policy: "仮の未校正モデル方針：総量106g/L、0.5g/L グリッド、活性色浆 >=1.0g/L、最大4種。推奨は二層隠蔽96%以上・黒白下地差3以下を優先します。物理精度は未検証です。" }
     };
 
     const targetCatalogue = window.MooCowRalClassic;
-    // 物理不可调的效果色：荧光色（1026/2005/2007/3024/3026/6038）、珠光色（6035/6036）与铝粉金属色（9006/9007）。
-    // 常规色浆无法复现荧光/珠光/金属效果，从选色与配方生成体系中移除，避免给出虚假配方。
-    const EXCLUDED_EFFECT_CODES = new Set(['1026', '2005', '2007', '3024', '3026', '6038', '6035', '6036', '9006', '9007']);
-    const ralPaintMap = window.MooCowPaintCatalog.buildTargets(targetCatalogue)
-      .filter(color => !EXCLUDED_EFFECT_CODES.has(color.code));
+    const ralPaintMap = window.MooCowPaintCatalog.buildMixableTargets(targetCatalogue);
     const runtime = window.MooCowProductionRuntime.create({
       ColorCore: window.MooCowColorCore,
       RecipeSearch: window.MooCowRecipeSearch,
@@ -374,13 +375,19 @@
       paintCatalog: window.MooCowPaintCatalog.PAINT_DATA
     });
     const PAINT_DATA = runtime.catalog;
-    const { activateRalPreset, resolveActiveRecipe, rgbToHex } = window.MooCowColorCore;
+    const { activateRalPreset, rgbToHex } = window.MooCowColorCore;
 
     function getTargetColorName(color, language = 'en') {
       return color?.[`name_${language}`] || color?.name_zh || color?.name_en || color?.code || '';
     }
 
     Object.assign(TRANSLATIONS.zh, {
+      content_estimate: "含量为估计值",
+      content_analog: "含量参考同系列 DPP Red D3GD 500",
+      pigment_content: "颜料含量",
+      composition_sources: "含量权重参考产品目录及手册。073、W064、G36 使用估计值；R254D 借用同系列 DPP Red D3GD 500 的含量。",
+      include_pending_purchase: "生成候选时纳入待采购的 PG36 绿浆",
+      pending_recipe: "含待采购色浆，仅供模拟",
       simulation_title: "黑白基材模型估算",
       single_coat_label: "一遍黑底",
       double_coat_label: "两遍黑底",
@@ -389,6 +396,12 @@
       target_source_notice: "目标色采用千通彩 QTC 计算机模拟参考值；不同设备显示会有差异，生产请以最新实物色卡确认。荧光色（1026/2005/2007/3024/3026/6038）、珠光色（6035/6036）与铝粉金属色（9006/9007）为效果色，常规色浆物理上无法复现，已从本工具移除。"
     });
     Object.assign(TRANSLATIONS.en, {
+      content_estimate: "estimated content",
+      content_analog: "content from the related DPP Red D3GD 500 grade",
+      pigment_content: "Pigment content",
+      composition_sources: "Pigment-content weights use catalogue and handbook references. Values for 073, W064 and G36 are estimates. R254D uses the value for the related DPP Red D3GD 500 grade.",
+      include_pending_purchase: "Include PG36 green (pending purchase) in candidate simulations",
+      pending_recipe: "Contains a colorant pending purchase; simulation only",
       simulation_title: "Black / White Substrate Model",
       single_coat_label: "Black substrate, 1 coat",
       double_coat_label: "Black substrate, 2 coats",
@@ -397,6 +410,12 @@
       target_source_notice: "Target colours use QTC computer-simulated screen references. Displays vary; confirm production work against a current physical colour card. Fluorescent (1026/2005/2007/3024/3026/6038), pearlescent (6035/6036) and metallic aluminium (9006/9007) shades are effect colours that conventional colorants cannot reproduce and have been removed from this tool."
     });
     Object.assign(TRANSLATIONS.ja, {
+      content_estimate: "含有率は推定値",
+      content_analog: "同系列の DPP Red D3GD 500 の含有率を使用",
+      pigment_content: "顔料含有率",
+      composition_sources: "顔料含有率の重みはカタログ・ハンドブックを参照しています。073、W064、G36 は推定値、R254D は同系列の DPP Red D3GD 500 の値です。",
+      include_pending_purchase: "候補配合の試算に未購入の PG36 グリーンを含める",
+      pending_recipe: "未購入の色材を含む試算用の配合",
       simulation_title: "黒白下地モデル",
       single_coat_label: "黒下地一層",
       double_coat_label: "黒下地二層",
@@ -408,7 +427,9 @@
     document.addEventListener('DOMContentLoaded', () => {
         let currentLanguage = 'zh';
         let paintChart = null;
-        let currentState = { ral: null, generatedRecipe: null, generatedCandidates: [], selectedCandidateId: null, volume: '1l', volumeFactor: 1, colorOffset: null, lastEvaluation: null };
+        let currentState = { ral: null, generatedCandidates: [], selectedCandidateId: null, volume: '1l', volumeFactor: 1, colorOffset: null, lastEvaluation: null };
+        let activeRecipeGpl = {};
+        let dosesLocked = false;
         const {
           TOTAL_PIGMENT_PER_LITER,
           CANDIDATE_SEARCH_POLICY,
@@ -417,6 +438,8 @@
           WHITE_SUBSTRATE_RGB
         } = runtime.constants;
         const VOLUME_FACTORS = {'50ml': 0.05, '100ml': 0.1, '500ml': 0.5, '1l': 1, '5l': 5, '20l': 20};
+        // 0.01 g at the largest supported batch (20 L).
+        const MANUAL_STEP_GPL = 0.0005;
 
         const elements = {
             ralSearch: document.getElementById("ralSearch"),
@@ -440,6 +463,7 @@
             exportRecipeBtn: document.getElementById('exportRecipeBtn'),
             copyRecipeBtn: document.getElementById('copyRecipeBtn'),
             generateRecipeBtn: document.getElementById('generateRecipeBtn'),
+            includePendingPurchase: document.getElementById('includePendingPurchase'),
             candidateSelector: document.getElementById('candidateSelector'),
             candidateList: document.getElementById('candidateList'),
             recipePresetsContainer: document.getElementById("recipePresetsContainer"),
@@ -479,7 +503,7 @@
             const factor = currentState.volumeFactor;
             const totalWetVolume = recipeWetMassToVolumeMlOrNull(wetMassRecipe);
             
-            elements.totalPigmentWeight.textContent = `${total.toFixed(2)}g`;
+            elements.totalPigmentWeight.textContent = `${formatMass(total)}g`;
             if (elements.scoopEstimate) elements.scoopEstimate.textContent = `(约${Math.round(total / 50)}勺)`;
             if (elements.totalPigmentVolume) {
                 const suffix = currentLanguage === 'zh' ? '湿体积（单位假定）' : currentLanguage === 'ja' ? '湿潤体積（単位は仮定）' : 'wet volume (unit assumed)';
@@ -488,7 +512,7 @@
                     ? unavailable
                     : `≈${totalWetVolume.toFixed(2)}mL ${suffix}`;
             }
-            elements.perLiterAmount.textContent = factor > 0 ? `${(total / factor).toFixed(2)}g` : '0.00g';
+            elements.perLiterAmount.textContent = `${formatMass(total / factor)}g`;
             const ratio = total > 0 ? Math.round((total / (total + factor * 1000)) * 100) : 0;
             elements.mixingRatio.textContent = `${ratio} : ${100 - ratio}`;
             
@@ -517,9 +541,13 @@
         } = runtime;
 
         // 克数 + 毫升双单位显示（mL = 湿重 g ÷ 供应商标称湿密度）
+        function formatMass(grams) {
+            return grams.toFixed(6).replace(/(\.\d{2}\d*?)0+$/, '$1');
+        }
+
         function doseText(code, grams) {
             const ml = wetMassToVolumeMlOrNull(code, grams);
-            return ml === null ? `${grams.toFixed(2)}g` : `${grams.toFixed(2)}g≈${ml.toFixed(2)}mL`;
+            return ml === null ? `${formatMass(grams)}g` : `${formatMass(grams)}g≈${ml.toFixed(2)}mL`;
         }
 
         function updateVisualMix() {
@@ -558,10 +586,10 @@
                 elements.doubleCoatSwatch.style.backgroundColor = '#000000';
                 elements.whiteTwoCoatSwatch.style.backgroundColor = '#FFFFFF';
                 elements.simulationNote.textContent = currentLanguage === 'zh'
-                    ? '对比黑白基材上的一遍/两遍施工；本版用 GOLDEN/CHSOS 实测代理光谱（11 点单常数 K-M）按官方颜料含量%加权配色，结合 Lab 批次值和遮盖力数据；代理数据待 45 卡实测校准替换。'
+                    ? '比较黑白底材上的一遍、两遍涂层。请选择配方以查看模型色差。'
                     : currentLanguage === 'ja'
-                      ? '黒白下地での一層・二層塗装を比較します。GOLDEN/CHSOS 実測プロキシスペクトル（11点・単一定数K-M）を公式顔料含有率で重み付けして配色し、Labロット値と隠蔽力を併用します。プロキシデータは45カード実測校正で置き換え予定です。'
-                      : 'Compares one- and two-coat results on black and white substrates using GOLDEN/CHSOS measured proxy spectra (11-point single-constant K-M) weighted by official pigment contents, with Lab batch values and hiding data; proxy data pending 45-card measured calibration.';
+                      ? '黒・白下地の一層と二層を比較します。配合を選ぶと推定色差が表示されます。'
+                      : 'Compares one and two coats on black and white substrates. Select a recipe to see the modelled colour difference.';
                 return;
             }
 
@@ -607,9 +635,9 @@
             const proxyPct = Math.round((familyCoverage?.proxyFraction || 0) * 100);
             const familyGap = familyCoverage?.missingCi?.length ? familyCoverage.missingCi.join('/') : 'none';
             const spreadRisk = evaluation.modelSpread >= 13;
-            const noteZh = `黑底一遍dE2000=${evaluation.singleDE.toFixed(2)}，黑底两遍dE2000=${evaluation.dE.toFixed(2)}，白底两遍dE2000=${evaluation.whiteDE.toFixed(2)}，黑白基材差异dE=${evaluation.substrateShift.toFixed(2)}，模型分歧dE=${evaluation.modelSpread.toFixed(2)}，参考可信度=${confidencePct}%。光谱覆盖：GOLDEN实测=${exactPct}%，CHSOS/锚定代理=${proxyPct}%，缺口=${familyGap}；代理光谱按科莱恩官方颜料含量%加权参与配色，但不代表当前CN批次，投产前需按45卡实测校准替换。来源页说明GOLDEN允许分享，但未发布命名数据许可证。${spreadRisk ? '模型分歧偏大，必须刮样确认。' : ''}${evaluation.grade === 'fail' ? '建议加白浆/底漆/膜厚或重新打样。' : '仍需用实际刮样校准。'}`;
-            const noteEn = `Black one-coat dE2000=${evaluation.singleDE.toFixed(2)}, black two-coat dE2000=${evaluation.dE.toFixed(2)}, white two-coat dE2000=${evaluation.whiteDE.toFixed(2)}, black-white substrate shift dE=${evaluation.substrateShift.toFixed(2)}, model spread dE=${evaluation.modelSpread.toFixed(2)}, reference confidence=${confidencePct}%. Spectral coverage: GOLDEN measured=${exactPct}%, CHSOS/anchored proxy=${proxyPct}%, gaps=${familyGap}; proxy spectra are weighted by official Clariant pigment contents for ranking but do not represent the current CN batches and must be replaced by measured 45-card calibration before production. The source page states that Golden allowed sharing but publishes no named data licence. ${spreadRisk ? 'Model disagreement is high; confirm with a physical drawdown. ' : ''}${evaluation.grade === 'fail' ? 'Use white hiding paste, primer, more film thickness, or re-sample.' : 'Still calibrate with a physical drawdown.'}`;
-            const noteJa = `黒下地一層dE2000=${evaluation.singleDE.toFixed(2)}、黒下地二層dE2000=${evaluation.dE.toFixed(2)}、白下地二層dE2000=${evaluation.whiteDE.toFixed(2)}、黒白下地差dE=${evaluation.substrateShift.toFixed(2)}、モデル差dE=${evaluation.modelSpread.toFixed(2)}、参考信頼度=${confidencePct}%。スペクトルカバレッジ：GOLDEN実測=${exactPct}%、CHSOS/アンカープロキシ=${proxyPct}%、不足=${familyGap}。プロキシスペクトルは科莱恩公式顔料含有率で重み付けして配色に使用しますが、現在のCNロットを表すものではなく、生産前に45カード実測校正で置き換えが必要です。出典ページには共有許可の記載がありますが、名称付きデータライセンスは掲載されていません。${spreadRisk ? 'モデル差が大きいため、必ず実塗装で確認してください。' : ''}${evaluation.grade === 'fail' ? '白色隠蔽材、下塗り、膜厚、再試験が必要です。' : '実塗装サンプルで校正してください。'}`;
+            const noteZh = `黑底一遍dE2000=${evaluation.singleDE.toFixed(2)}，黑底两遍dE2000=${evaluation.dE.toFixed(2)}，白底两遍dE2000=${evaluation.whiteDE.toFixed(2)}，黑白基材差异dE=${evaluation.substrateShift.toFixed(2)}，模型分歧dE=${evaluation.modelSpread.toFixed(2)}，参考可信度=${confidencePct}%。光谱覆盖：GOLDEN实测=${exactPct}%，CHSOS/锚定代理=${proxyPct}%，缺口=${familyGap}；${TRANSLATIONS.zh.composition_sources} 代理光谱与当前批次干膜之间的差异仍需用实测刮样校准。${spreadRisk ? '模型分歧偏大，必须刮样确认。' : ''}${evaluation.grade === 'fail' ? '建议加白浆/底漆/膜厚或重新打样。' : '仍需用实际刮样校准。'}`;
+            const noteEn = `Black one-coat dE2000=${evaluation.singleDE.toFixed(2)}, black two-coat dE2000=${evaluation.dE.toFixed(2)}, white two-coat dE2000=${evaluation.whiteDE.toFixed(2)}, black-white substrate shift dE=${evaluation.substrateShift.toFixed(2)}, model spread dE=${evaluation.modelSpread.toFixed(2)}, reference confidence=${confidencePct}%. Spectral coverage: GOLDEN measured=${exactPct}%, CHSOS/anchored proxy=${proxyPct}%, gaps=${familyGap}; ${TRANSLATIONS.en.composition_sources} Check the proxy spectra against current-lot dry drawdowns. ${spreadRisk ? 'Model disagreement is high; confirm with a physical drawdown. ' : ''}${evaluation.grade === 'fail' ? 'Use white hiding paste, primer, more film thickness, or re-sample.' : 'Still calibrate with a physical drawdown.'}`;
+            const noteJa = `黒下地一層dE2000=${evaluation.singleDE.toFixed(2)}、黒下地二層dE2000=${evaluation.dE.toFixed(2)}、白下地二層dE2000=${evaluation.whiteDE.toFixed(2)}、黒白下地差dE=${evaluation.substrateShift.toFixed(2)}、モデル差dE=${evaluation.modelSpread.toFixed(2)}、参考信頼度=${confidencePct}%。スペクトルカバレッジ：GOLDEN実測=${exactPct}%、CHSOS/アンカープロキシ=${proxyPct}%、不足=${familyGap}。${TRANSLATIONS.ja.composition_sources} 代用スペクトルは現行ロットの乾燥塗膜で検証してください。${spreadRisk ? 'モデル差が大きいため、必ず実塗装で確認してください。' : ''}${evaluation.grade === 'fail' ? '白色隠蔽材、下塗り、膜厚、再試験が必要です。' : '実塗装サンプルで校正してください。'}`;
             elements.simulationNote.textContent = currentLanguage === 'zh' ? noteZh : currentLanguage === 'ja' ? noteJa : noteEn;
         }
 
@@ -619,7 +647,7 @@
             Object.keys(PAINT_DATA).forEach(code => {
                 const slider = document.getElementById(`slider${code}`);
                 const val = Number(slider ? slider.value : 0);
-                if (val > 0.05) {
+                if (val > 0) {
                     labels.push(PAINT_DATA[code][`name_${currentLanguage}`] || code); 
                     data.push(val);
                     colors.push(PAINT_DATA[code].hex || '#CCCCCC');
@@ -629,32 +657,26 @@
             paintChart.update();
         }
 
-        function resetAllSliders(notify = false) {
-            if (notify) {
-                currentState.generatedRecipe = null;
-                clearGeneratedCandidates();
-            }
-            document.querySelectorAll('#paintSlidersContainer input[type="range"]').forEach(s => {
-                s.value = 0; s.disabled = false;
-                document.getElementById(`value${s.dataset.paint}`).textContent = '0.0g';
-            });
-            calculateTotals(); updatePaintChart();
-            if (notify) showNotification(currentLanguage === 'zh' ? '滑块已重置并解锁' : 'Unlocked & Cleared');
+        function resetAllSliders() {
+            clearGeneratedCandidates();
+            updatePaintWeights({}, false);
+            showNotification(currentLanguage === 'zh' ? '滑块已重置并解锁' : 'Unlocked & Cleared');
         }
 
-        function updatePaintWeights(baseRecipe) {
-            resetAllSliders();
+        function updatePaintWeights(recipeGpl, locked) {
+            activeRecipeGpl = { ...recipeGpl };
+            dosesLocked = locked;
             const factor = currentState.volumeFactor;
-            Object.keys(baseRecipe).forEach(code => {
-                const val = (baseRecipe[code] / 100) * TOTAL_PIGMENT_PER_LITER * factor;
-                const slider = document.getElementById(`slider${code}`);
-                if (slider) {
-                    slider.value = val;
-                    document.getElementById(`value${code}`).textContent = doseText(code, val);
-                }
+            document.querySelectorAll('#paintSlidersContainer input[type="range"]').forEach(slider => {
+                const code = slider.dataset.paint;
+                const mass = (activeRecipeGpl[code] || 0) * factor;
+                slider.step = (MANUAL_STEP_GPL * factor).toFixed(6);
+                slider.max = Math.max(TOTAL_PIGMENT_PER_LITER * VOLUME_FACTORS['20l'] * factor, mass).toFixed(6);
+                slider.value = mass.toFixed(6);
+                slider.disabled = locked;
+                document.getElementById(`value${code}`).textContent = doseText(code, Number(slider.value));
             });
             calculateTotals(); updatePaintChart();
-            document.querySelectorAll('#paintSlidersContainer input[type="range"]').forEach(s => s.disabled = true);
         }
 
         function clearGeneratedCandidates() {
@@ -702,7 +724,7 @@
                       <span class="block font-semibold">${getCandidateName(candidate)}</span>
                       <span class="block">${labels.candidate_two_coat}: ${dE}</span>
                       <span class="block">${labels.candidate_active}: ${candidate.activeCount}</span>
-                      <span class="block">${labels.candidate_min_dose}: ${minDose.toFixed(2)}g</span>
+                      <span class="block">${labels.candidate_min_dose}: ${formatMass(minDose)}g</span>
                       <span class="block">${labels.candidate_stability}: ${hiding} / ${shift} dE</span>
                       <span class="block">${labels.candidate_risk}: ${getCandidateRisk(metrics, labels)}</span>
                     </button>`;
@@ -713,9 +735,8 @@
             const candidate = currentState.generatedCandidates.find(item => item.id === candidateId);
             if (!candidate) return null;
             currentState.selectedCandidateId = candidate.id;
-            currentState.generatedRecipe = { ...candidate.recipePercent };
             calibrateGamut();
-            updatePaintWeights(currentState.generatedRecipe);
+            updatePaintWeights(candidate.recipeGpl, true);
             renderCandidateSelector();
             return candidate;
         }
@@ -726,7 +747,9 @@
                 return;
             }
 
-            currentState.generatedCandidates = generateCandidates(currentState.ral);
+            currentState.generatedCandidates = elements.includePendingPurchase.checked
+                ? generateCandidates(currentState.ral, { includePendingPurchase: true })
+                : generateCandidates(currentState.ral);
             currentState.selectedCandidateId = null;
             const selected = selectGeneratedCandidate(currentState.generatedCandidates[0]?.id);
             if (!selected) {
@@ -758,8 +781,11 @@
 
         function activateColorSelection(d) {
             if (!d || !d.ral) return;
-            activateRalPreset(currentState, d);
+            const preset = activateRalPreset(currentState, d);
+            elements.ralSelect.value = d.ral;
             clearGeneratedCandidates();
+            calibrateGamut();
+            updatePaintWeights(preset ? recipePercentToGpl(preset) : {}, Boolean(preset));
             renderColorDisplay(d);
         }
 
@@ -797,6 +823,9 @@
             Object.keys(PAINT_DATA).forEach(code => {
                 const el = document.querySelector(`[data-i18n-paint="${code}"]`);
                 if (el) el.textContent = PAINT_DATA[code][`name_${l}`] || code;
+                const details = document.getElementById(`source${code}`);
+                details.textContent = pigmentSourceInfo(code, PAINT_DATA[code]);
+                details.title = details.textContent;
             });
             initRalSelect(); initRecipePresets(); initRalPalette();
             if (currentState.ral) renderColorDisplay(currentState.ral);
@@ -805,23 +834,35 @@
             renderCandidateSelector();
         }
 
+        function formatPigmentContent(code, pigment) {
+            if (!pigment.pigmentContent) return '';
+            const labels = TRANSLATIONS[currentLanguage];
+            let origin = '';
+            if (pigment.pigmentContentStatus === 'estimated_unpublished') origin = labels.content_estimate;
+            else if (code === 'R254D') origin = labels.content_analog;
+            return `${labels.pigment_content} ${pigment.pigmentContent}%${origin ? ` (${origin})` : ''}`;
+        }
+
+        function pigmentSourceInfo(code, p) {
+            const assumedUnit = currentLanguage === 'zh' ? '单位按g/mL假定' : currentLanguage === 'ja' ? '単位はg/mLと仮定' : 'unit assumed as g/mL';
+            const estimatedDensity = currentLanguage === 'zh' ? '密度为估计值' : currentLanguage === 'ja' ? '密度は推定値' : 'density estimated';
+            const provisionalMapping = currentLanguage === 'zh' ? '密度映射待确认' : currentLanguage === 'ja' ? '密度対応は要確認' : 'density mapping provisional';
+            return [
+              p.ci ? `CI ${p.ci}` : null,
+              p.ciSupplierNumber ? `Supplier C.I. No. ${p.ciSupplierNumber}` : null,
+              formatPigmentContent(code, p),
+              p.density ? `${p.density} g/mL wet (${p.densityUnitStatus === 'estimated_not_measured' ? estimatedDensity : assumedUnit})` : null,
+              p.densityMappingStatus === 'provisional_brand_mismatch' ? provisionalMapping : null,
+              p.referenceConfidence ? `ref ${p.referenceConfidence}` : null
+            ].filter(Boolean).join(' / ');
+        }
+
         function initUI() {
             const getPaintColor = c => PAINT_DATA[c]?.hex || '#CCC';
             
             elements.paintSlidersContainer.innerHTML = Object.entries(PAINT_DATA).map(([code, p]) => {
                 let styleId = `style-${code}`;
-                const assumedUnit = currentLanguage === 'zh' ? '单位按g/mL假定' : currentLanguage === 'ja' ? '単位はg/mLと仮定' : 'unit assumed as g/mL';
-                const estimatedDensity = currentLanguage === 'zh' ? '密度为估计值' : currentLanguage === 'ja' ? '密度は推定値' : 'density estimated';
-                const estimatedContent = currentLanguage === 'zh' ? '含量为估计' : currentLanguage === 'ja' ? '含有率は推定' : 'content estimated';
-                const provisionalMapping = currentLanguage === 'zh' ? '密度映射待确认' : currentLanguage === 'ja' ? '密度対応は要確認' : 'density mapping provisional';
-                const sourceInfo = [
-                  p.ci ? `CI ${p.ci}` : null,
-                  p.ciSupplierNumber ? `Supplier C.I. No. ${p.ciSupplierNumber}` : null,
-                  p.pigmentContent ? `${p.pigmentContent}% pigment${p.pigmentContentStatus === 'estimated_unpublished' ? ` (${estimatedContent})` : ''}` : null,
-                  p.density ? `${p.density} g/mL wet (${p.densityUnitStatus === 'estimated_not_measured' ? estimatedDensity : assumedUnit})` : null,
-                  p.densityMappingStatus === 'provisional_brand_mismatch' ? provisionalMapping : null,
-                  p.referenceConfidence ? `ref ${p.referenceConfidence}` : null
-                ].filter(Boolean).join(' / ');
+
                 if (!document.getElementById(styleId)) {
                   let style = document.createElement('style'); style.id = styleId;
                   let bd = (code==='W064'||code==='Y74S') ? '#ccc' : '#fff';
@@ -837,13 +878,15 @@
                     </label>
                     <span id="value${code}" class="flex-shrink-0 text-sm font-bold text-primary font-mono bg-white px-2.5 py-1 rounded-md shadow-sm border border-[#d9e3db]">0.00g</span>
                   </div>
-                  <input type="range" id="slider${code}" min="0" max="${TOTAL_PIGMENT_PER_LITER*VOLUME_FACTORS['20l']}" value="0" data-paint="${code}" step="0.01" class="w-full">
-                  ${sourceInfo ? `<div class="mt-2 text-[10px] font-medium text-slate-400 truncate" title="${sourceInfo}">${sourceInfo}</div>` : ''}
+                  <input type="range" id="slider${code}" min="0" max="${TOTAL_PIGMENT_PER_LITER*VOLUME_FACTORS['20l']}" value="0" data-paint="${code}" step="${MANUAL_STEP_GPL}" class="w-full">
+                  <div id="source${code}" class="mt-2 text-[10px] font-medium text-slate-400 truncate"></div>
                 </div>`;
             }).join('');
             
             setTimeout(() => {
-                paintChart = new Chart(elements.paintChart.getContext('2d'), { type: 'doughnut', data: { datasets: [{ borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } } });
+                if (typeof window.Chart !== 'function') return;
+                paintChart = new window.Chart(elements.paintChart.getContext('2d'), { type: 'doughnut', data: { datasets: [{ borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } } });
+                updatePaintChart();
             }, 100);
         }
 
@@ -884,10 +927,9 @@
                     wetVolumeUnavailable: '湿体积不可用',
                     densityUnitAssumption: '原表未标单位，按g/mL假定',
                     densityEstimated: '密度为估计值（待采购实测）',
-                    contentEstimated: '含量为估计',
                     provisionalDensityMapping: '密度映射待确认（原表Colanyl / 目录Ecosperse）',
                     densityBoundary: '密度换算边界：mL = 湿重g ÷ 供应商标称湿密度；这不是固体体积、颜料体积或光谱校准。原表未标单位，本工具按g/mL（数值等同g/cm3）解释。',
-                    spectralBoundary: '光谱数据边界：光谱为代理数据——GOLDEN白底约6 mil干膜实测（9支）、CHSOS Pigments Checker丙烯粘合剂实测（4支，chsopensource.org）、PG7平移+官方本色Lab锚定（PG36）——按科莱恩官方颜料含量%折算有效颜料质量参与配色排序，但不代表当前CN批次；投产前必须按45卡实测校准替换。GOLDEN数据页说明获准分享但未发布命名许可证。',
+                    spectralBoundary: 'GOLDEN 为白卡刮膜代理，CHSOS 为丙烯粘合剂色样代理，PG36 用 PG7 曲线平移后按 GOLDEN 原色 Lab 锚定。14支库存色浆的 Lab 为历史图片转录，测量条件未记录。',
                     warning: '重要：以上均为屏幕模型估算，不是实测结果或生产验收结论。投产前必须制作实体刮样，并由仪器和人工复核。'
                 },
                 en: {
@@ -911,10 +953,9 @@
                     wetVolumeUnavailable: 'Wet volume unavailable',
                     densityUnitAssumption: 'workbook unit omitted; assumed as g/mL',
                     densityEstimated: 'density estimated (pending purchase measurement)',
-                    contentEstimated: 'content estimated',
                     provisionalDensityMapping: 'density mapping provisional (workbook Colanyl / catalog Ecosperse)',
                     densityBoundary: 'Density boundary: mL = wet mass g / supplier nominal wet density. This is not solids volume, pigment volume, or spectral calibration. The workbook omits the unit; the tool interprets it as g/mL, numerically equal to g/cm3.',
-                    spectralBoundary: 'Spectral-data boundary: spectra are proxy data — GOLDEN white-card ~6 mil dry-film measurements (9), CHSOS Pigments Checker acrylic-binder measurements (4, chsopensource.org), and PG36 from a PG7 shift fit anchored to the official masstone Lab — weighted by official Clariant pigment contents for ranking, but they do not represent current CN batches; replace with measured 45-card calibration before production. The GOLDEN page states sharing permission but publishes no named licence.',
+                    spectralBoundary: 'GOLDEN white-card drawdowns and CHSOS acrylic-binder specimens supply proxy spectra. The PG36 proxy shifts the PG7 curve and uses GOLDEN masstone Lab as an anchor. Lab references for the 14 stocked colorants were transcribed from historical images. Their measurement conditions are undocumented.',
                     warning: 'IMPORTANT: All figures are screen-model estimates, not measurements or production acceptance. Make a physical drawdown and verify it instrumentally and visually before production.'
                 },
                 ja: {
@@ -938,10 +979,9 @@
                     wetVolumeUnavailable: '湿潤体積は利用不可',
                     densityUnitAssumption: '原表に単位なし、g/mLと仮定',
                     densityEstimated: '密度は推定値（購入後に実測）',
-                    contentEstimated: '含有率は推定',
                     provisionalDensityMapping: '密度対応は要確認（原表Colanyl / カタログEcosperse）',
                     densityBoundary: '密度換算境界：mL = 湿潤質量g ÷ サプライヤー公称湿潤密度。固形分体積、顔料体積、スペクトル校正ではありません。原表に単位がないためg/mL（数値はg/cm3と同じ）として扱います。',
-                    spectralBoundary: 'スペクトルデータ境界：スペクトルはプロキシデータです（GOLDEN白色カード上約6 mil乾燥膜実測9色、CHSOS Pigments Checkerアクリル粘合剤実測4色・chsopensource.org、PG7シフト+公式マスストーンLabアンカーのPG36）。科莱恩公式顔料含有率で有効顔料質量に換算して順位付けに使用しますが、現在のCNロットを表すものではありません。生産前に45カード実測校正で置き換えてください。GOLDENのページには共有許可の記載がありますが、名称付きライセンスは未掲載です。',
+                    spectralBoundary: 'GOLDEN の白色カード塗膜と CHSOS のアクリルバインダー試料を代用スペクトルに使用します。PG36 は PG7 曲線を移動し GOLDEN の原色 Lab に合わせています。在庫14色の Lab 参考値は過去の画像からの転記で、測定条件は記録されていません。',
                     warning: '重要：上記は画面上のモデル推定であり、実測値や生産合格判定ではありません。生産前に必ず実物の塗り板を作成し、測色計と目視で確認してください。'
                 }
             };
@@ -950,12 +990,13 @@
             let t = `${labels.title} (${currentState.ral?.ral||'Custom'})\n${labels.volume}: ${currentState.volume.toUpperCase()}\n\n`;
             const exportedWetMassRecipe = {};
             t += `${labels.candidate}: ${selectedCandidate ? getCandidateName(selectedCandidate) : labels.manualCandidate}\n`;
-            t += `${labels.policy}: ${labels.policyDetail}\n${labels.spectralBoundary}\n\n`;
+            t += `${labels.policy}: ${labels.policyDetail}\n${labels.spectralBoundary}\n${TRANSLATIONS[currentLanguage].composition_sources}\n\n`;
             Object.keys(PAINT_DATA).forEach(code => {
                 const w = Number(document.getElementById(`slider${code}`)?.value || 0);
                 if (w > 0) {
                     const p = PAINT_DATA[code];
-                    t += `- ${p[`name_${currentLanguage}`] || p.name_zh || code} (${code}): ${w.toFixed(2)}g`;
+                    t += `- ${p[`name_${currentLanguage}`] || p.name_zh || code} (${code}): ${formatMass(w)}g`;
+                    if (p.purchaseStatus === 'pending_purchase') t += ` | ${TRANSLATIONS[currentLanguage].pending_recipe}`;
                     exportedWetMassRecipe[code] = w;
                     const wetVolume = wetMassToVolumeMlOrNull(code, w);
                     t += wetVolume === null
@@ -965,7 +1006,7 @@
                     if (p.batchNo) t += ` | 批次 ${p.batchNo}`;
                     if (p.ci) t += ` | CI ${p.ci}`;
                     if (p.ciSupplierNumber) t += ` | Supplier C.I. No. ${p.ciSupplierNumber}`;
-                    if (p.pigmentContent) t += ` | 颜料 ${p.pigmentContent}%${p.pigmentContentStatus === 'estimated_unpublished' ? ` (${labels.contentEstimated})` : ''}`;
+                    if (p.pigmentContent) t += ` | ${formatPigmentContent(code, p)}`;
                     if (p.referenceConfidence) t += ` | 光谱参考 ${p.referenceConfidence}`;
                     if (p.aliases?.length) t += ` | 供应商别名 ${p.aliases.join('/')}`;
                     t += `\n`;
@@ -990,7 +1031,7 @@
                     const f = e.familySpectralCoverage;
                     const gaps = f.missingCi.length ? f.missingCi.join('/') : 'none';
                     const proxies = f.proxyCi?.length ? f.proxyCi.join('/') : 'none';
-                    t += `\n${labels.familyEvidence}: GOLDEN exact ${Math.round(f.exactFraction * 100)}% | CHSOS/anchored proxy ${Math.round((f.proxyFraction || 0) * 100)}% (${proxies}) | gaps ${gaps} | proxy data weighted by official pigment contents, not current CN batches, pending 45-card calibration`;
+                    t += `\n${labels.familyEvidence}: GOLDEN ${Math.round(f.exactFraction * 100)}% | CHSOS/anchored proxy ${Math.round((f.proxyFraction || 0) * 100)}% (${proxies}) | gaps ${gaps}`;
                 }
                 t += `\n${labels.status}: ${elements.hidingStatus.textContent}`;
             }
@@ -1001,39 +1042,27 @@
         // --- 事件绑定 ---
         elements.ralSelect.addEventListener('change', e => {
             const d = ralPaintMap.find(c => c.ral === e.target.value);
-            if (d) { 
-                activateColorSelection(d);
-                if (d.baseRecipe) {
-                    calibrateGamut(); // 预设配方也要触发视觉对齐
-                    updatePaintWeights(d.baseRecipe); 
-                } else {
-                    currentState.colorOffset = null; // 清除旧的视觉补偿
-                    resetAllSliders(); 
-                }
-            }
+            if (d) activateColorSelection(d);
         });
         elements.volumeSelect.addEventListener('change', () => {
             currentState.volume = elements.volumeSelect.value; currentState.volumeFactor = VOLUME_FACTORS[currentState.volume];
-            const recipe = resolveActiveRecipe(currentState);
-            if (recipe) updatePaintWeights(recipe); else calculateTotals();
+            updatePaintWeights(activeRecipeGpl, dosesLocked);
             renderCandidateSelector();
         });
-        elements.resetFormulaBtn.addEventListener('click', () => resetAllSliders(true));
+        elements.resetFormulaBtn.addEventListener('click', resetAllSliders);
         elements.addFormulaBtn.addEventListener('click', () => {
-            currentState.generatedRecipe = null;
             clearGeneratedCandidates();
-            let changed = false;
-            document.querySelectorAll('#paintSlidersContainer input[type="range"]').forEach(slider => {
-                if (Number(slider.value) > 0) { 
-                    slider.disabled = false;
-                    slider.value = (Number(slider.value) * 1.05).toFixed(2); 
-                    document.getElementById(`value${slider.dataset.paint}`).textContent = doseText(slider.dataset.paint, Number(slider.value)); 
-                    changed = true; 
-                }
-            });
-            if(changed) { calculateTotals(); updatePaintChart(); showNotification(currentLanguage === 'zh' ? '配方已浓度 +5%' : '+5% Applied'); }
+            if (!Object.keys(activeRecipeGpl).length) return;
+            const adjusted = Object.fromEntries(Object.entries(activeRecipeGpl).map(([code, dose]) => [
+                code, Math.round(dose * 1.05 / MANUAL_STEP_GPL) * MANUAL_STEP_GPL
+            ]));
+            updatePaintWeights(adjusted, false);
+            showNotification(currentLanguage === 'zh' ? '配方已浓度 +5%' : '+5% Applied');
         });
         elements.generateRecipeBtn.addEventListener('click', generateReferenceRecipe);
+        elements.includePendingPurchase.addEventListener('change', () => {
+            if (currentState.generatedCandidates.length) generateReferenceRecipe();
+        });
         elements.candidateList.addEventListener('click', e => {
             const button = e.target.closest('[data-candidate-id]');
             if (button) selectGeneratedCandidate(button.dataset.candidateId);
@@ -1041,9 +1070,12 @@
         document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => switchLanguage(b.dataset.lang)));
         elements.paintSlidersContainer.addEventListener('input', e => {
             if (e.target.type === 'range') { 
-                currentState.generatedRecipe = null;
                 clearGeneratedCandidates();
-                document.getElementById(`value${e.target.dataset.paint}`).textContent = doseText(e.target.dataset.paint, Number(e.target.value)); 
+                const code = e.target.dataset.paint;
+                const mass = Number(e.target.value);
+                if (mass > 0) activeRecipeGpl[code] = mass / currentState.volumeFactor;
+                else delete activeRecipeGpl[code];
+                document.getElementById(`value${code}`).textContent = doseText(code, mass);
                 calculateTotals(); updatePaintChart(); 
             }
         });
@@ -1085,10 +1117,6 @@
         // 初始化载入
         initUI(); switchLanguage('zh'); 
         activateColorSelection(ralPaintMap.find(r => r.ral === 'RAL 1021') || ralPaintMap[0]);
-        if (currentState.ral?.baseRecipe) {
-            calibrateGamut();
-            updatePaintWeights(currentState.ral.baseRecipe);
-        }
     });
   </script>
 </body>

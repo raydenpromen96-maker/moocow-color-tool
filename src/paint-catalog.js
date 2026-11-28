@@ -55,5 +55,12 @@
     })));
   }
 
-  return Object.freeze({ PAINT_DATA, RAL_BASE_RECIPES, buildTargets });
+  // Conventional pastes cannot reproduce the fluorescent, pearlescent or metallic effect.
+  const EFFECT_CODES = new Set(['1026', '2005', '2007', '3024', '3026', '6038', '6035', '6036', '9006', '9007']);
+
+  function buildMixableTargets(qtcCatalogue) {
+    return Object.freeze(buildTargets(qtcCatalogue).filter(target => !EFFECT_CODES.has(target.code)));
+  }
+
+  return Object.freeze({ PAINT_DATA, RAL_BASE_RECIPES, buildTargets, buildMixableTargets });
 }));

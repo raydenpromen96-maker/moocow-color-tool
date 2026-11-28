@@ -93,6 +93,21 @@ test('fail-closed fallback evaluation remains deterministic', () => {
   }
 });
 
+test('RAL 1023 scoring keeps spectral yellow outside the display gamut', () => {
+  const runtime = createRuntime();
+  const targetLab = [77.77, 12.17, 80.40];
+  const recipe = { W064: 17, Y74S: 40.5, Y83S: 48.5 };
+  const evaluation = runtime.evaluateRecipe(recipe, { targetLab });
+  // Direct integration of the frozen three spectra under D65/2°, followed by the
+  // two-coat black-backing blend. Display red clips to 255 before this Lab is reached.
+  const expectedLab = [80.08597411, 17.31629224, 80.72867497];
+  expectedLab.forEach((value, i) => assert.ok(Math.abs(evaluation.double.lab[i] - value) < 1e-7));
+  assert.equal(evaluation.double.rgb[0], 255);
+  assert.ok(Math.abs(evaluation.dE - 3.35190269) < 1e-7);
+  assert.deepEqual(runtime.simulateOverSubstrate(recipe).lab, evaluation.double.lab);
+  assert.ok(Math.abs(evaluation.dE - ColorCore.deltaE2000(targetLab, ColorCore.rgbToLab(...evaluation.double.rgb))) > 1);
+});
+
 test('search score preserves the runtime strict-feasibility-first contract', () => {
   const runtime = createRuntime();
   const feasible = {

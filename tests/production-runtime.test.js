@@ -12,22 +12,21 @@ const PaintCatalog = require('../src/paint-catalog.js');
 const ProductionRuntime = require('../src/production-runtime.js');
 const qtcCatalogue = require('../src/qtc-ral-classic.js');
 
-// v5 重录：引擎从"编造 REFERENCE_SPECTRA + 3 通道混合"切换为"实测/锚定代理光谱 +
-// 有效颜料质量加权单常数 K-M"，候选配方与指标全部改变，代表色哈希按新引擎重录。
+// Default stocked-palette candidates, direct spectral Lab and constrained dose refinement.
 const REPRESENTATIVE_HASHES = Object.freeze({
-  "1021": "4be03d2182c4d059b24871e74ff7a566ee30b4cb3b751124f50e08eed5fbb137",
-  "1035": "0e9c8b281f107c6a14217bd54cab213004d288d98609f3429f2d2c9280384b43",
-  "2004": "497c90c43af1fd787e8d2eee53a605bf1afa51d82dbafc2dfb6555c4ddbb08bf",
-  "3020": "f36ccb4e894126fbc0d44b434ad4a1d3776d577a0d6aca4f0474d744866d88f9",
-  "4005": "6ff2896c5090dc0c962c74932e663769cae70eafef59f35d822e1c483b3b979a",
-  "5005": "1d57ee0edb96d798579b3b3bee314ee1d3f64b6fca66aa82281859af0cbbac50",
-  "5015": "8703ccc536eeca03bc9ee7bd59eb3c6c68c86629dde3d29f8c9b344f5b1a51ea",
-  "6005": "9878611db3ac8776afc6259cb6876422fd4addc23934a90da870517b31981c08",
-  "6037": "9055b93a768ee519bd9bc3edffe8bf3459357fd92af45dd13bc0ddaa389909d2",
-  "7035": "b5e61bcfd4be805be961d254b62afd67b83baa9867f520b3b952c52bd2ab4167",
-  "8004": "2e9895f0a998f27ba16242f1aa8046491992aee174ab2f36b415305be3669f46",
-  "9005": "f90410b829a9fe6fffa05a68f3ab6a9ed19afde5a55298902469de0f394625e2",
-  "9010": "19992bc29bde374a43feaa963452abf8aa84254a8727ba25b1ca9914e550c189"
+  "1021": "361a8af8ac25fb05885bfc73b01cf0eff172b53650c31aa8b67d740624c8b871",
+  "1035": "f63a41b306f4c73b3bf8612193cfa283acfa7930b36c139e8c6cb4e4adca009a",
+  "2004": "1028ace56c54459329a124a210c8fa14da5e1b9a33c8556ab3334345913de988",
+  "3020": "63433d9de82aa38a660a94552a7fb1257e2d845a6fbd6e3df6e301280e01310e",
+  "4005": "128bbc28a18250ee22834f04abae7d114e141850acccf7516f3ddce420200d02",
+  "5005": "88589fdf659e0bf4a54236d737baa737c94a573cd3ba73b923a2d89b88d4accf",
+  "5015": "fdf6ea0c55375192dba5b1140977f6b59151fcbb5315c1fd77a3b6cc8498ec37",
+  "6005": "d2ad1de4cf16b34524e05e143dd91068aab0e3491791a3970c57fbb893c91a98",
+  "6037": "0c0f0c660834f78769985732d0778244f2f5fbd93c509f34e4174218066ed438",
+  "7035": "d9d805102dc7687fd926f465265e40af730365046f6067f5f8da605df5f06d3b",
+  "8004": "9339c7cfc8f06bb972c4341ee14fe045fe2b35c585062af84aababebf5ee028e",
+  "9005": "a452ceae6ef1e0bfa0143857d2d22de75ed5d278ec215a3651252fd4a75b617c",
+  "9010": "ce9cb42fd4ab3bb3fb551b34ff63d807bfcd7fab10204ba7da7a222237b5bcd6"
 });
 // v5: 引擎改用实测/锚定代理光谱 + 有效颜料质量加权的单常数 K-M，
 // 但仍是未校准代理模型（等待 45 卡实测），provenance 文案相应更新。

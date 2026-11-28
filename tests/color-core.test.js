@@ -36,7 +36,9 @@ test('exports the documented ColorCore API', () => {
     'resolveActiveRecipe',
     'rgbToHex',
     'rgbToLab',
-    'srgbToLinear'
+    'rgbToXyz',
+    'srgbToLinear',
+    'xyzToLab'
   ]);
   Object.values(ColorCore).forEach(value => assert.equal(typeof value, 'function'));
 });

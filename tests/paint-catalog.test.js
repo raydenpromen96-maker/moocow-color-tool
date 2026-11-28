@@ -5,7 +5,7 @@ const PaintCatalog = require('../src/paint-catalog.js');
 const qtcCatalogue = require('../src/qtc-ral-classic.js');
 
 test('paint catalog exports immutable raw pigment data and the six exact presets', () => {
-  assert.deepEqual(Object.keys(PaintCatalog).sort(), ['PAINT_DATA', 'RAL_BASE_RECIPES', 'buildTargets']);
+  assert.deepEqual(Object.keys(PaintCatalog).sort(), ['PAINT_DATA', 'RAL_BASE_RECIPES', 'buildMixableTargets', 'buildTargets']);
   // v5: 15 支（新增第 15 支 G36 / PG36，待采购）
   assert.equal(Object.keys(PaintCatalog.PAINT_DATA).length, 15);
   assert.ok(Object.isFrozen(PaintCatalog.PAINT_DATA));
@@ -36,6 +36,15 @@ test('paint catalog exports immutable raw pigment data and the six exact presets
   });
   assert.ok(Object.isFrozen(PaintCatalog.RAL_BASE_RECIPES));
   assert.ok(Object.isFrozen(PaintCatalog.RAL_BASE_RECIPES['RAL 1021']));
+});
+
+test('mixable targets exclude the ten effect finishes shown only in the full catalogue', () => {
+  const targets = PaintCatalog.buildMixableTargets(qtcCatalogue);
+  const codes = new Set(targets.map(target => target.code));
+  assert.equal(codes.size, 206);
+  assert.ok(Object.isFrozen(targets));
+  assert.deepEqual(qtcCatalogue.colors.filter(color => !codes.has(color.code)).map(color => color.code).sort(),
+    ['1026', '2005', '2007', '3024', '3026', '6035', '6036', '6038', '9006', '9007']);
 });
 
 test('buildTargets preserves QTC target data and attaches only the exact six presets', () => {

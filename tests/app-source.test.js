@@ -22,12 +22,12 @@ test('page loads the shared catalog and production runtime after their dependenc
 });
 
 test('page delegates target construction and model search to the shared runtime', () => {
-  assert.match(html, /window\.MooCowPaintCatalog\.buildTargets\(targetCatalogue\)/);
+  assert.match(html, /window\.MooCowPaintCatalog\.buildMixableTargets\(targetCatalogue\)/);
   assert.match(html, /window\.MooCowProductionRuntime\.create\(\{/);
   assert.match(html, /paintCatalog: window\.MooCowPaintCatalog\.PAINT_DATA/);
   assert.match(html, /const PAINT_DATA = runtime\.catalog;/);
-  assert.match(html, /const \{ activateRalPreset, resolveActiveRecipe, rgbToHex \} = window\.MooCowColorCore;/);
-  assert.match(html, /currentState\.generatedCandidates = generateCandidates\(currentState\.ral\);/);
+  assert.match(html, /const \{ activateRalPreset, rgbToHex \} = window\.MooCowColorCore;/);
+  assert.match(html, /generateCandidates\(currentState\.ral, \{ includePendingPurchase: true \}\)/);
   assert.doesNotMatch(html, /const PAINT_DATA = \{/);
   assert.doesNotMatch(html, /const RAL_BASE_RECIPES/);
   assert.doesNotMatch(html, /function evaluateRecipe\(/);
@@ -41,7 +41,7 @@ test('page delegates target construction and model search to the shared runtime'
 test('UI state and target source display wiring remain intact', () => {
   assert.match(html, /generatedCandidates: \[\], selectedCandidateId: null/);
   assert.match(html, /activateRalPreset\(currentState, d\)/);
-  assert.match(html, /const recipe = resolveActiveRecipe\(currentState\)/);
+  assert.match(html, /updatePaintWeights\(activeRecipeGpl, dosesLocked\)/);
   assert.match(html, /elements\.currentHex\.textContent = d\.hex;/);
   assert.match(html, /target_source_notice: "Target colours use QTC computer-simulated screen references/);
   assert.match(html, /id="candidateSelector"/);
