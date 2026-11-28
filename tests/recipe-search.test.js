@@ -43,10 +43,12 @@ function search(input = {}) {
 test('exports the recipe search API in CommonJS and browser UMD contexts', () => {
   assert.deepEqual(Object.keys(RecipeSearch).sort(), [
     'canonicalizeDoseRecipe',
+    'createSupportSampler',
     'recipeSupportKey',
     'refineGridCandidates',
     'searchCandidates',
     'selectDiverseCandidates',
+    'selectImprovements',
     'supportDistance'
   ]);
 
@@ -62,6 +64,37 @@ test('canonicalizes doses to the default provisional constraints', () => {
 
   assertCanonical(recipe);
   assert.deepEqual(Object.keys(recipe), ['A', 'B', 'C', 'Q']);
+});
+
+test('support samples cover every eligible combination on the dose grid and can be ranked for another target', () => {
+  const seen = new Set();
+  let measured = 0;
+  const sample = RecipeSearch.createSupportSampler(catalog, {}, recipe => {
+    assertCanonical(recipe);
+    seen.add(RecipeSearch.recipeSupportKey(recipe));
+    measured++;
+    return recipe;
+  });
+  assert.equal(seen.size, 11); // Six pairs, four triples and one quadruple.
+  assert.ok(seen.has('B|C|D') && seen.has('A|B|C|D'));
+  const measurements = measured;
+  const rank = (key, target) => recipe => Math.abs((recipe[key] || 0) - target);
+  const dark = sample(rank('D', 101), 2);
+  const light = sample(rank('A', 101), 2);
+  assert.ok(dark.some(recipe => recipe.D >= 100));
+  assert.ok(light.some(recipe => recipe.A >= 100));
+  assert.deepEqual(sample(rank('D', 101), 2), dark);
+  assert.equal(measured, measurements);
+});
+
+test('support sampling observes a restricted catalog and a one-paste dose policy', () => {
+  const measured = [];
+  const sample = RecipeSearch.createSupportSampler(['C', 'A'], {}, recipe => measured.push(recipe));
+  const starts = sample(() => 0, 9);
+  assert.ok(starts.length > 0);
+  assert.ok(measured.every(recipe => RecipeSearch.recipeSupportKey(recipe) === 'A|C'));
+  const single = RecipeSearch.createSupportSampler(catalog, { maxActive: 1 }, () => assert.fail('unexpected blend'));
+  assert.deepEqual(single(() => 0, 9), []);
 });
 
 test('quantization and support refinement keep a legal 104/1/1 recipe exactly', () => {

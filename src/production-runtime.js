@@ -21,12 +21,15 @@
   const TOTAL_PIGMENT_PER_LITER = 106;
   const CANDIDATE_SEARCH_POLICY = Object.freeze({ totalGpl: 106, gridGpl: 0.5, minActiveGpl: 1.0, maxActive: 4, candidateCount: 3 });
   const CANDIDATE_SEARCH_BOUNDS = Object.freeze({ maxSupports: 30, maxRefinementSteps: 60 });
+  // Bump when seed search, refinement or recommendation ranking changes.
+  const STOCK_SEARCH_REVISION = '2026-11-28-consensus-1';
   const BLACK_SUBSTRATE_RGB = Object.freeze([0, 0, 0]);
   const WHITE_SUBSTRATE_RGB = Object.freeze([255, 255, 255]);
   const BLACK_XYZ = Object.freeze([0, 0, 0]);
   const D65_WHITE_XYZ = Object.freeze([95.047, 100, 108.883]);
   const TWO_COAT_PASS_DE = 3.0;
   const TWO_COAT_WARNING_DE = 6.0;
+  const GRADE_ORDER = Object.freeze({ excellent: 0, pass: 1, warning: 2, fail: 3 });
 
   function cloneCatalog(rawCatalog) {
     return Object.fromEntries(Object.entries(rawCatalog || {}).map(([code, pigment]) => [code, {
@@ -597,6 +600,82 @@
       .filter(([, pigment]) => pigment.purchaseStatus !== 'pending_purchase'));
     const hasPendingPaints = Object.keys(stockedPaints).length < Object.keys(catalog).length;
     let stockedRuntime;
+    let supportSampler;
+    let paletteSignature;
+
+    function getStockedPaletteSignature() {
+      if (paletteSignature !== undefined) return paletteSignature;
+      const inputs = Object.keys(stockedPaints).sort().map(code => {
+        const paint = paintCatalog[code];
+        return [code, paint, FamilySpectra?.PROFILES[paint.ci]?.reflectance || null];
+      });
+      const text = JSON.stringify([CANDIDATE_SEARCH_POLICY, inputs]);
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+      paletteSignature = (hash >>> 0).toString(16).padStart(8, '0');
+      return paletteSignature;
+    }
+
+    function evaluateGridRecipe(recipeGpl, targetColor) {
+      const evaluation = evaluateRecipe(recipeGplToPercent(recipeGpl), targetColor, { totalGramsPerLiter: CANDIDATE_SEARCH_POLICY.totalGpl });
+      return {
+        score: candidateMetricScore(evaluation, Object.keys(recipeGpl).length),
+        dE: evaluation.dE,
+        hidingAlpha: evaluation.double.alpha,
+        modelSpread: evaluation.modelSpread,
+        substrateShift: evaluation.substrateShift,
+        referenceTrust: evaluation.referenceTrust,
+        provenance: LEGACY_SCREENING_PROVENANCE,
+        grade: evaluation.grade
+      };
+    }
+
+    function formatCandidate(candidate, index) {
+      const recipeGpl = { ...candidate.recipe };
+      return {
+        ...candidate,
+        id: `model-candidate-${index + 1}`,
+        recipeGpl,
+        recipePercent: recipeGplToPercent(recipeGpl),
+        recipeMlPerL: recipeGplToMlPerL(recipeGpl),
+        activeCount: Object.keys(recipeGpl).length,
+        minDoseGpl: Math.min(...Object.values(recipeGpl))
+      };
+    }
+
+    // Restore only feasible recipes from the shipped stocked-palette index.
+    // Re-evaluate at full precision and fall back to a new search on any mismatch.
+    function lookupStockedCandidates(index, target) {
+      if (!index || index.format !== 1 || index.searchRevision !== STOCK_SEARCH_REVISION ||
+        index.palette !== getStockedPaletteSignature()) return null;
+      if (!target || !index.colors || !Object.hasOwn(index.colors, target.code)) return null;
+      const record = index.colors[target.code];
+      if (!record || !Array.isArray(record.lab) || record.lab.length !== 3 ||
+        !Array.isArray(target.targetLab) || target.targetLab.length !== 3 ||
+        !target.targetLab.every((value, i) => value === record.lab[i]) ||
+        JSON.stringify(target.baseRecipe || null) !== JSON.stringify(record.preset || null)) return null;
+      const rows = record.candidates;
+      const policy = CANDIDATE_SEARCH_POLICY;
+      if (!Array.isArray(rows) || rows.length !== policy.candidateCount) return null;
+      const result = [];
+      for (const row of rows) {
+        if (!Array.isArray(row) || row.length !== 2 || !row[0] || typeof row[0] !== 'object') return null;
+        const [recipe, expectedScore] = row;
+        const entries = Object.entries(recipe);
+        if (!entries.length || entries.length > policy.maxActive ||
+          entries.some(([code, dose]) => !Object.hasOwn(stockedPaints, code) || !Number.isFinite(dose) ||
+            dose < policy.minActiveGpl || !Number.isInteger(dose / policy.gridGpl)) ||
+          entries.reduce((sum, [, dose]) => sum + dose, 0) !== policy.totalGpl) return null;
+        const metrics = evaluateGridRecipe(recipe, target);
+        if (metrics.score !== expectedScore) return null;
+        const candidate = formatCandidate({ recipe: { ...recipe }, metrics, score: metrics.score,
+          modelOnly: true, supportKey: RecipeSearch.recipeSupportKey(recipe) }, result.length);
+        if (result.some(item => item.supportKey === candidate.supportKey) ||
+          (result.length && compareRecommendedCandidates(result[result.length - 1], candidate) > 0)) return null;
+        result.push(candidate);
+      }
+      return result;
+    }
 
     function generateCandidates(targetColor, options = {}) {
       if (hasPendingPaints && options.includePendingPurchase !== true) {
@@ -618,20 +697,7 @@
       [objectiveSeedProposal, twoCoatSeedProposal].forEach(proposal => {
         if (proposal.recipe) seeds.push(recipePercentToGpl(proposal.recipe));
       });
-      const evaluateCandidateGpl = recipeGpl => {
-        const recipePercent = recipeGplToPercent(recipeGpl);
-        const evaluation = evaluateRecipe(recipePercent, targetColor, { totalGramsPerLiter: CANDIDATE_SEARCH_POLICY.totalGpl });
-        return {
-          score: candidateMetricScore(evaluation, Object.keys(recipeGpl).length),
-          dE: evaluation.dE,
-          hidingAlpha: evaluation.double.alpha,
-          modelSpread: evaluation.modelSpread,
-          substrateShift: evaluation.substrateShift,
-          referenceTrust: evaluation.referenceTrust,
-          provenance: LEGACY_SCREENING_PROVENANCE,
-          grade: evaluation.grade
-        };
-      };
+      const evaluateCandidateGpl = recipeGpl => evaluateGridRecipe(recipeGpl, targetColor);
       const searchResults = RecipeSearch.searchCandidates({
         catalog,
         seeds,
@@ -653,23 +719,41 @@
             modelOnly: true
           };
         });
-      return RecipeSearch.refineGridCandidates(
-        [...searchResults, ...constrainedProposalCandidates], catalog, evaluateCandidateGpl, CANDIDATE_SEARCH_POLICY,
-        (current, trial) => candidateFeasibilityTier(trial) < candidateFeasibilityTier(current) || trial.dE <= current.dE
-      )
-        .sort(compareRecommendedCandidates)
-        .map((candidate, index) => {
-          const recipeGpl = { ...candidate.recipe };
-          return {
-            ...candidate,
-            id: `model-candidate-${index + 1}`,
-            recipeGpl,
-            recipePercent: recipeGplToPercent(recipeGpl),
-            recipeMlPerL: recipeGplToMlPerL(recipeGpl),
-            activeCount: Object.keys(recipeGpl).length,
-            minDoseGpl: Math.min(...Object.values(recipeGpl))
-          };
+      const mayReplace = (current, trial) => candidateFeasibilityTier(trial) < candidateFeasibilityTier(current)
+        || trial.dE <= current.dE;
+      const polish = (candidates, accept = mayReplace) => RecipeSearch.refineGridCandidates(
+        candidates, catalog, evaluateCandidateGpl, CANDIDATE_SEARCH_POLICY, accept);
+      const incumbents = polish([...searchResults, ...constrainedProposalCandidates]);
+      if (!supportSampler) {
+        supportSampler = RecipeSearch.createSupportSampler(catalog, CANDIDATE_SEARCH_POLICY, recipe => {
+          // The two-coat Lab, opacity and substrate shift depend only on the
+          // blend. Store them once per runtime and re-score shortlisted doses.
+          const evaluation = evaluateRecipe(recipe, targetColor, { totalGramsPerLiter: CANDIDATE_SEARCH_POLICY.totalGpl });
+          return { lab: evaluation.double.lab, spread: evaluation.modelSpread, penalty: Math.max(0, 0.96 - evaluation.double.alpha) * 180
+            + Math.max(0, evaluation.substrateShift - 3) * 3 };
         });
+      }
+      if (!incumbents.length) return [];
+      const reference = incumbents[0].metrics;
+      const reliable = metrics => GRADE_ORDER[metrics.grade] <= GRADE_ORDER[reference.grade]
+        && metrics.modelSpread <= reference.modelSpread;
+      const rank = sample => deltaE2000(targetLab, sample.lab) + sample.penalty;
+      const starts = supportSampler(rank, 9);
+      // A close spectral match can disagree strongly with the three-channel
+      // prediction. Give lower-disagreement starts a separate refinement path.
+      const consistentStarts = supportSampler(sample => sample.spread <= reference.modelSpread ? rank(sample) : Infinity, 3);
+      const refineStart = (recipe, accept) => {
+        const metrics = evaluateCandidateGpl(recipe);
+        const candidate = { recipe, supportKey: RecipeSearch.recipeSupportKey(recipe), metrics, score: metrics.score, modelOnly: true };
+        return polish([candidate], accept);
+      };
+      const alternatives = starts.flatMap(recipe => refineStart(recipe, mayReplace));
+      const stayReliable = (current, trial) => mayReplace(current, trial) && (!reliable(current) || reliable(trial));
+      alternatives.push(...consistentStarts.flatMap(recipe => refineStart(recipe, stayReliable)));
+      return RecipeSearch.selectImprovements(incumbents, alternatives, CANDIDATE_SEARCH_POLICY,
+        (current, trial) => mayReplace(current, trial) && reliable(trial))
+        .sort(compareRecommendedCandidates)
+        .map(formatCandidate);
     }
 
     preparePigments();
@@ -678,7 +762,7 @@
     return Object.freeze({
       catalog,
       provenance: LEGACY_SCREENING_PROVENANCE,
-      constants: Object.freeze({ TOTAL_PIGMENT_PER_LITER, CANDIDATE_SEARCH_POLICY, CANDIDATE_SEARCH_BOUNDS, BLACK_SUBSTRATE_RGB, WHITE_SUBSTRATE_RGB }),
+      constants: Object.freeze({ TOTAL_PIGMENT_PER_LITER, CANDIDATE_SEARCH_POLICY, CANDIDATE_SEARCH_BOUNDS, STOCK_SEARCH_REVISION, BLACK_SUBSTRATE_RGB, WHITE_SUBSTRATE_RGB }),
       preparePigments,
       resolvePaintCode,
       wetMassToVolumeMl,
@@ -701,6 +785,8 @@
       candidateMetricScore,
       candidateFeasibilityTier,
       compareRecommendedCandidates,
+      lookupStockedCandidates,
+      getStockedPaletteSignature,
       buildSeedRecipes,
       refineObjectiveSeedProposal,
       refineSeedProposal,

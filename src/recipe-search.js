@@ -358,6 +358,88 @@
     return { catalog: options, seeds, evaluate, policy };
   }
 
+  // Coarse starts cover every pair, triple and quadruple in the production palette.
+  // Sample the interior and the trace-tint regions separately so a near-neutral
+  // match at one edge does not displace every interior start before polishing.
+  function supportRatios(size) {
+    const interior = [];
+    const edges = [];
+    if (size === 4) {
+      interior.push([1, 1, 1, 1]);
+      for (let main = 0; main < size; main++) {
+        const dominant = [1, 1, 1, 1];
+        dominant[main] = 64;
+        edges.push(dominant);
+        for (let second = 0; second < size; second++) {
+          if (second === main) continue;
+          const split = [1, 1, 1, 1];
+          split[main] = 16;
+          split[second] = 4;
+          edges.push(split);
+        }
+      }
+    } else {
+      for (let a = 1; a < 8; a++) {
+        if (size === 2) interior.push([a, 8 - a]);
+        else for (let b = 1; b < 8 - a; b++) {
+          const split = [a, b, 8 - a - b];
+          interior.push(split);
+          edges.push(split.map(value => value * value));
+        }
+      }
+    }
+    return { interior, edges };
+  }
+
+  function createSupportSampler(catalog, policy, measure) {
+    const resolved = resolvePolicy(policy);
+    const codes = catalogCodes(catalog);
+    const groups = [];
+    // The live palette has 14 stocked pigments and one optional pigment. Keep
+    // the generic bounded seed search available for larger imported palettes.
+    if (codes.length <= 15) {
+      for (let size = 2; size <= Math.min(4, resolved.maxActive, codes.length); size++) {
+        const { interior, edges } = supportRatios(size);
+        // Canonical rounding depends only on the relative order of the codes.
+        const doses = [...interior, ...edges].map(weights =>
+          Object.values(canonicalizeDoseRecipe(Object.fromEntries(weights.map((weight, i) => [i, weight])), resolved)));
+        combinations(codes, size, support => {
+          const samples = doses.map(parts => {
+            const recipe = Object.fromEntries(support.map((code, i) => [code, parts[i]]));
+            return { recipe, measurement: measure(recipe) };
+          });
+          groups.push({ samples, interiorCount: interior.length });
+        }, 0, []);
+      }
+    }
+
+    return (rankSample, limit) => {
+      const interior = [];
+      const all = [];
+      for (const { samples, interiorCount } of groups) {
+        let best = null;
+        for (let i = 0; i < samples.length; i++) {
+          const sample = samples[i];
+          const rank = rankSample(sample.measurement);
+          if (!best || rank < best.rank) best = { recipe: sample.recipe, rank };
+          if (i + 1 === interiorCount && Number.isFinite(best.rank)) interior.push(best);
+        }
+        if (Number.isFinite(best.rank)) all.push(best);
+      }
+      const shortlist = list => list.sort((a, b) => a.rank - b.rank).slice(0, limit).map(row => row.recipe);
+      return [...new Set([...shortlist(interior), ...shortlist(all)])];
+    };
+  }
+
+  // Another start can cross the leader's rounded score while having a slightly
+  // higher exact colour difference. Apply the same acceptance check to that swap.
+  function selectImprovements(current, alternatives, policy, mayReplace) {
+    const leader = current[0];
+    return selectDiverseCandidates([...current, ...alternatives.filter(candidate =>
+      !leader || compareCandidates(candidate, leader) > 0 || mayReplace(leader.metrics, candidate.metrics)
+    )], policy);
+  }
+
   // Along a hiding or substrate boundary, adjusting just two colorants can make
   // every neighbouring blend infeasible. Search simultaneous transfers while
   // retaining this candidate's pigments and exact total. Limit work to blends
@@ -441,17 +523,9 @@
       }
       return best;
     });
-    // Another start may cross the leader's rounded score while having a slightly
-    // higher exact colour difference. Apply the same acceptance check to that swap.
-    function selectImprovements(current, alternatives) {
-      const leader = current[0];
-      return selectDiverseCandidates([...current, ...alternatives.filter(candidate =>
-        compareCandidates(candidate, leader) > 0 || mayReplace(leader.metrics, candidate.metrics)
-      )], resolved);
-    }
-    const selected = selectImprovements(incumbents, polished);
+    const selected = selectImprovements(incumbents, polished, resolved, mayReplace);
     return selectImprovements(selected, selected.map(candidate =>
-      refineJointDoses(candidate, evaluate, catalog, resolved, mayReplace)));
+      refineJointDoses(candidate, evaluate, catalog, resolved, mayReplace)), resolved, mayReplace);
   }
 
   function searchCandidates(options, seeds, evaluate, policy) {
@@ -504,6 +578,8 @@
     recipeSupportKey,
     supportDistance,
     selectDiverseCandidates,
+    createSupportSampler,
+    selectImprovements,
     refineGridCandidates,
     searchCandidates
   };

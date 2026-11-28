@@ -5,6 +5,7 @@
   "main": "src/color-core.js",
   "scripts": {
     "test": "node --test",
+    "build:stocked": "node scripts/ral-216-regression.mjs --write-stock-index",
     "sync:qtc-ral": "node scripts/sync-qtc-ral-classic.mjs",
     "test:ral216": "node scripts/ral-216-regression.mjs"
   }

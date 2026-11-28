@@ -2,351 +2,107 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>MooCow Mini 调色工具 (Smart Match Ver.)</title>
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOOCOW · 调色工作台</title>
+  <link rel="stylesheet" href="./styles/workbench.css">
   <script src="./src/qtc-ral-classic.js"></script>
   <script src="./src/paint-catalog.js"></script>
   <script src="./src/color-core.js"></script>
   <script src="./src/recipe-search.js"></script>
   <script src="./src/family-spectra.js"></script>
   <script src="./src/production-runtime.js"></script>
-  
-  <script>
-    if (window.tailwind) window.tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary: '#256A5D', secondary: '#D6A13A', accent: '#C24B3D',
-            neutral: '#F4F6F2', dark: '#17211F', panel: '#FBFCF9',
-          },
-          fontFamily: { sans: ['"Noto Sans SC"', '"Microsoft YaHei"', '"PingFang SC"', '"Hiragino Sans GB"', 'Outfit', 'system-ui', '-apple-system', 'sans-serif'], mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] },
-          boxShadow: { 'card': '0 18px 45px -30px rgba(23,33,31,0.42)' }
-        },
-      }
-    }
-  </script>
-  
-  <style>.hidden { display: none; }</style>
-  <style type="text/tailwindcss">
-    @layer base {
-      * { letter-spacing: 0 !important; }
-      html { scroll-behavior: smooth; }
-      body {
-        text-rendering: geometricPrecision;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        -webkit-tap-highlight-color: transparent;
-        overscroll-behavior-y: none;
-        min-height: 100dvh;
-        background:
-          linear-gradient(90deg, rgba(37,106,93,0.035) 1px, transparent 1px),
-          linear-gradient(180deg, rgba(37,106,93,0.035) 1px, transparent 1px),
-          #F4F6F2;
-        background-size: 28px 28px;
-      }
-      strong, .font-mono { font-variant-numeric: tabular-nums; }
-      button, input, select { font: inherit; }
-      .text-\[8px\] { font-size: 0.75rem !important; line-height: 1rem !important; }
-      .text-\[9px\] { font-size: 0.78rem !important; line-height: 1.15rem !important; }
-      .text-\[10px\] { font-size: 0.8125rem !important; line-height: 1.25rem !important; }
-      .text-\[11px\] { font-size: 0.875rem !important; line-height: 1.25rem !important; }
-      .text-slate-400, .text-gray-400 { color: #5e6e68 !important; }
-      .text-slate-500, .text-gray-500 { color: #52635d !important; }
-      #simulationReport .text-slate-400,
-      .bg-dark .text-gray-400 { color: #b6c5be !important; }
-      #simulationReport .text-slate-300 { color: #d7e3de !important; }
-      .field-control::placeholder { color: #52635d; opacity: 1; }
-      .notice-card span, #simulationNote { text-wrap: pretty; }
-      button:focus-visible, input:focus-visible, select:focus-visible {
-        outline: 3px solid rgba(214,161,58,0.45);
-        outline-offset: 2px;
-      }
-    }
-
-    @layer components {
-      .app-header { @apply sticky top-0 z-50 bg-panel/90 text-dark border-b border-[#d2ded5] backdrop-blur-xl; box-shadow: 0 12px 35px -30px rgba(23,33,31,0.6); }
-      .app-shell { @apply max-w-7xl mx-auto px-4 md:px-6 py-5 md:py-7 grid gap-5 md:gap-6; grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.8fr); align-items: start; }
-      .app-shell > * { min-width: 0; }
-      .tool-card { @apply bg-panel border border-[#d6e1d9] rounded-lg overflow-hidden; box-shadow: 0 16px 36px -28px rgba(23,33,31,0.38); }
-      .notice-card { @apply bg-panel/95 border border-[#d6e1d9] rounded-lg p-4 flex items-start gap-3; grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.25rem; box-shadow: 0 14px 30px -30px rgba(23,33,31,0.28); }
-      .notice-card strong { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
-      .target-card { grid-column: 1; }
-      .mix-card { grid-column: 2; grid-row: 2; }
-      .candidate-strip { grid-column: 1 / -1; }
-      .sliders-card { grid-column: 1; }
-      .export-grid { grid-column: 2; }
-      .presets-card { grid-column: 2; }
-      .presets-card { overflow: hidden; }
-      .palette-card { grid-column: 1 / -1; }
-      .field-control { @apply w-full px-3 py-3 bg-[#f8faf7] border border-[#cfdcd3] rounded-lg outline-none text-sm font-semibold transition-all; }
-      .metric-slab { @apply bg-[#f6f8f5] border border-[#d9e3db] rounded-lg p-3 flex flex-col justify-center; }
-      .primary-action { @apply w-full py-3.5 bg-dark text-white rounded-lg font-black text-sm hover:bg-[#22312d] active:scale-[0.99] transition-all shadow-card flex justify-center items-center gap-2; }
-      .soft-action { @apply min-h-9 px-3 py-2 rounded-lg text-sm font-semibold border border-[#d6e1d9] transition flex items-center justify-center gap-1 active:scale-95; }
-    }
-
-    @layer utilities {
-      .slider-thumb { @apply appearance-none w-7 h-7 md:w-8 md:h-8 rounded-full cursor-pointer transition-transform duration-100 shadow-md border-[3px] border-white; }
-      .lang-btn { @apply min-h-9 px-3 py-1.5 text-sm font-semibold rounded transition-all duration-200 border border-transparent; }
-    }
-    
-    input[type="range"] { 
-      @apply appearance-none w-full h-3 rounded-full bg-[#dfe6dd] outline-none shadow-inner;
-      touch-action: none;
-    }
-    input[type="range"]::-webkit-slider-thumb { @apply slider-thumb; }
-    input[type="range"]::-moz-range-thumb { @apply slider-thumb; }
-    input[type="range"]:disabled { @apply opacity-50 cursor-not-allowed; }
-    
-    .lang-btn.active { @apply bg-primary text-white shadow-sm; }
-    .lang-btn:not(.active) { @apply bg-[#edf2ed] text-slate-600 border-[#d6e1d9] hover:bg-[#e0e8e1]; }
-    
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    @media (max-width: 1023px) {
-      .app-shell { display: flex; flex-direction: column; align-items: stretch; padding: 1rem; }
-    }
-
-    @media (max-width: 520px) {
-      .app-shell { padding: 0.75rem; gap: 1rem; }
-      .tool-card { border-radius: 8px; }
-      .notice-card { padding: 0.9rem; }
-      .slider-thumb { width: 1.65rem; height: 1.65rem; }
-      .soft-action, .lang-btn { min-height: 2.5rem; }
-    }
-
-    @media (max-width: 360px) {
-      .header-inner { align-items: stretch; flex-direction: column; gap: 0.5rem; }
-      .header-language { width: 100%; }
-      .header-language .lang-btn { flex: 1; }
-    }
-  </style>
+  <script src="./src/stocked-recipes.js"></script>
 </head>
-<body class="font-sans text-slate-800 pb-12 selection:bg-primary selection:text-white">
-
-  <!-- App Header -->
-  <header class="app-header">
-    <div class="header-inner max-w-7xl mx-auto px-4 md:px-6 py-3 flex justify-between items-center">
-      <div class="flex flex-col">
-        <h1 class="text-lg md:text-xl font-black flex items-center gap-2 text-dark">
-          MooCow 
-          <span class="flex-shrink-0 whitespace-nowrap text-[9px] md:text-[10px] bg-accent text-white px-1.5 py-0.5 rounded shadow-sm">SMART MIX</span>
-        </h1>
-        <span class="text-[10px] text-slate-500 font-bold" data-i18n="subtitle">智能调色助手</span>
-      </div>
-      <div class="header-language flex gap-1 bg-[#edf2ed] p-1 rounded-lg border border-[#d6e1d9] shadow-sm">
-        <button class="lang-btn active" data-lang="zh">中</button>
-        <button class="lang-btn" data-lang="en">EN</button>
-        <button class="lang-btn" data-lang="ja">日</button>
-      </div>
+<body>
+  <a href="#workspace" class="skip" data-i18n="jump_content">跳到工作台</a>
+  <header class="masthead">
+    <div class="mast-inner">
+      <a class="brand" href="#workspace" aria-label="MOOCOW"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span>MOOCOW</a>
+      <nav class="navlinks" aria-label="Workspace">
+        <a href="#workspace" data-i18n="nav_work">工作台</a>
+        <a href="#library" data-i18n="nav_library">色卡库</a>
+      </nav>
+      <div class="languages" aria-label="Language"><button class="lang-btn active" data-lang="zh" lang="zh-CN">中文</button><button class="lang-btn" data-lang="en" lang="en">EN</button><button class="lang-btn" data-lang="ja" lang="ja">日本語</button></div>
     </div>
   </header>
 
-  <main class="app-shell">
-
-    <!-- 提示区 -->
-    <div class="notice-card">
-      <i class="fa fa-info-circle text-primary text-base mt-0.5"></i>
-      <div class="min-w-0">
-        <strong class="text-slate-800 block mb-0.5" data-i18n="disclaimer_title">算法升级说明</strong>
-        <span class="text-slate-600 leading-relaxed" data-i18n="disclaimer_text">默认用14支已采购色浆模拟透明基料在黑底上的两遍涂层。目录中这14支色浆的 Lab 来自历史图片转录，测量条件未记录。待采购 PG36 使用 GOLDEN 本色 Lab 作参考。实际配色请用当前批次干膜刮样复核。</span>
-        <span class="text-slate-500 leading-relaxed block mt-1" data-i18n="target_source_notice">目标色采用千通彩 QTC 计算机模拟参考值；生产请以最新实物色卡确认。</span>
-      </div>
+  <main id="workspace" class="workspace">
+    <div class="page-title">
+      <h1 data-i18n="work_title">调色工作台</h1>
+      <p><span class="source-dot" aria-hidden="true"></span><span data-i18n="reference_system">RAL CLASSIC 参考色</span><span class="divider"></span><span class="number" data-i18n="model_illuminant">模型 D65 / 2°</span></p>
+    </div>
+    <div class="target-controls">
+      <div class="select-group"><label for="ralSelect" data-i18n="target_pick">目标色号</label><select id="ralSelect"></select></div>
+      <div class="search-group"><label class="sr-only" for="ralSearch" data-i18n="ral_search_label">搜索色号</label><span class="search-icon" aria-hidden="true"></span><input type="search" id="ralSearch" placeholder="搜索色号或色名" autocomplete="off" aria-controls="searchSuggestions" data-i18n-placeholder="ral_search_placeholder"><div id="searchSuggestions" class="suggestions hidden"></div></div>
+      <button id="generateRecipeBtn" class="action primary"><span data-i18n="generate_recipe">计算候选配方</span><span aria-hidden="true">→</span></button>
     </div>
 
-    <!-- 模块 1：色彩目标选择 -->
-    <section class="tool-card target-card">
-      <div class="w-full h-36 md:h-64 overflow-hidden shadow-inner flex relative border-b border-[#dfe7df]">
-        <!-- 目标色 -->
-        <div id="targetColorArea" class="w-1/2 h-full bg-gray-200 transition-colors duration-500 relative group">
-          <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-slate-800 px-2.5 py-1 rounded text-[11px] font-black shadow-sm"><span id="currentRalCode">RAL ----</span> <span id="currentHex" class="font-mono">—</span></div>
-          <div class="absolute bottom-3 left-3 bg-dark/55 backdrop-blur text-white text-[10px] px-2 py-1 rounded">目标色 Target</div>
-        </div>
-        <!-- 混合色 (实时预览) -->
-        <div id="mixedColorArea" class="w-1/2 h-full bg-white transition-colors duration-100 relative border-l border-white/20">
-          <div class="absolute top-3 right-3 bg-dark/55 backdrop-blur-sm text-white px-2.5 py-1 rounded text-[11px] font-mono font-bold shadow-sm" id="mixedHex">—</div>
-          <div class="absolute bottom-3 right-3 bg-dark/55 backdrop-blur text-white text-[10px] px-2 py-1 rounded">混合色 Mixed</div>
-        </div>
-      </div>
-      
-      <div class="p-4 md:p-6 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="relative">
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5" data-i18n="ral_search_label">RAL搜索</label>
-            <div class="relative">
-              <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-              <input type="text" id="ralSearch" data-i18n-placeholder="ral_search_placeholder" class="field-control pl-9 focus:ring-2 focus:ring-primary/30">
-            </div>
-            <div id="searchSuggestions" class="absolute w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto hidden"></div>
+    <div class="work-grid">
+      <section class="panel compare-panel" aria-labelledby="compareTitle">
+        <div class="panel-head"><h2 id="compareTitle" data-i18n="compare_title">色样对照</h2><span class="quiet" data-i18n="black_basis">黑底 · 两遍涂层</span></div>
+        <div class="swatch-pair">
+          <div id="targetColorArea" class="sample">
+            <span class="sample-type" data-i18n="target_sample">目标色</span>
+            <div class="sample-meta"><span id="currentRalCode" class="sample-code">RAL —</span><strong id="currentColorName" class="sample-name"></strong><span id="currentHex" class="sample-hex">—</span></div>
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5" data-i18n="ral_select_label">快速选择</label>
-            <select id="ralSelect" class="field-control cursor-pointer focus:ring-2 focus:ring-primary/30"></select>
+          <div id="mixedColorArea" class="sample">
+            <span class="sample-type" data-i18n="predicted_sample">预测干膜色</span>
+            <div class="sample-meta"><strong id="mixSource" class="sample-name mix-name">—</strong><span id="mixedHex" class="sample-hex">—</span></div>
           </div>
         </div>
-      </div>
+        <div class="diagnostics">
+          <div class="metric main-metric"><span data-i18n="delta_e_label">两遍模型色差</span><strong><b id="selectedDE">—</b> <small>ΔE00</small></strong></div>
+          <div class="metric"><span data-i18n="hiding_metric">两遍遮盖率</span><strong id="hidingValue">—</strong></div>
+          <div class="metric"><span data-i18n="backing_metric">黑白底色差</span><strong id="substrateShiftValue">—</strong></div>
+        </div>
+        <div class="status-line"><span id="hidingStatus">—</span><span data-i18n="drawdown_note">实际成色需用干膜刮样确认。</span></div>
+        <div id="candidateSelector" class="candidate-picker hidden">
+          <div class="mini-title" data-i18n="candidate_section">候选配方</div>
+          <div id="candidateList"></div>
+        </div>
+      </section>
+
+      <section class="panel recipe-panel" aria-labelledby="recipeTitle">
+        <div class="panel-head"><h2 id="recipeTitle" data-i18n="weigh_title">称量配方</h2><span id="recipeSource" class="source-tag">—</span></div>
+        <div class="volume-row"><label for="volumeSelect" data-i18n="volume_selection">基料容量</label><select id="volumeSelect">
+          <option value="50ml">50 mL</option><option value="100ml">100 mL</option><option value="500ml">500 mL</option><option value="1l" selected>1 L</option><option value="5l">5 L</option><option value="20l">20 L</option>
+        </select></div>
+        <div class="weigh-total"><span data-i18n="total_pigment_weight">色浆湿重合计</span><strong id="totalPigmentWeight">0.00g</strong></div>
+        <div id="paintChart" class="dose-bar" aria-hidden="true"></div>
+        <div class="dose-table" role="table" aria-labelledby="recipeTitle"><div role="row" class="dose-table-head"><span role="columnheader" data-i18n="paint_column">色浆</span><span role="columnheader" data-i18n="weight_column">湿重 / g</span></div><div role="rowgroup" id="activeDoses"></div></div>
+        <div class="batch-meta"><span id="perLiterAmount">—</span><span id="totalPigmentVolume">—</span></div>
+        <div class="export-actions"><button id="exportRecipeBtn" class="action export"><span class="download-icon" aria-hidden="true">↓</span><span data-i18n="export_recipe">导出 TXT</span></button><button id="copyRecipeBtn" class="action secondary" data-i18n="copy_recipe">复制配方</button></div>
+      </section>
+    </div>
+
+    <section class="options" aria-label="Settings">
+      <label class="stock-option"><input type="checkbox" id="includePendingPurchase"><span data-i18n="include_pending_purchase">生成候选时纳入待采购的 PG36 绿浆</span></label>
+      <details id="modelDetails"><summary data-i18n="model_details">查看模型依据</summary><div class="details-body">
+        <div class="coat-checks">
+          <div><span id="singleCoatSwatch"></span><span data-i18n="single_coat_label">一遍黑底</span><b id="singleCoatValue">—</b></div>
+          <div><span id="doubleCoatSwatch"></span><span data-i18n="double_coat_label">两遍黑底</span><b id="doubleCoatValue">—</b></div>
+          <div><span id="whiteTwoCoatSwatch"></span><span data-i18n="white_two_coat_label">两遍白底</span><b id="whiteTwoCoatValue">—</b></div>
+        </div>
+        <div class="lab-readings"><table><caption data-i18n="lab_readings">黑底两遍的 Lab 对照</caption>
+          <thead><tr><td></td><th scope="col">L*</th><th scope="col">a*</th><th scope="col">b*</th></tr></thead>
+          <tbody><tr><th scope="row" data-i18n="target_sample">目标色</th><td></td><td></td><td></td></tr>
+          <tr><th scope="row" data-i18n="predicted_sample">预测干膜色</th><td></td><td></td><td></td></tr>
+          <tr><th scope="row" data-i18n="lab_difference">预测 − 目标</th><td></td><td></td><td></td></tr></tbody>
+        </table></div><p id="simulationNote"></p><p data-i18n="disclaimer_text"></p><p data-i18n="target_source_notice"></p><p data-i18n="candidate_policy"></p>
+      </div></details>
     </section>
 
-    <!-- 模块 2：配方数据仪表盘 -->
-    <section class="tool-card mix-card p-4 md:p-5 space-y-5">
-      <div class="flex items-center justify-between border-b border-[#e2e8e2] pb-3">
-        <h2 class="text-base font-semibold leading-5 text-primary flex items-center gap-2">
-          <i class="fa fa-flask"></i> <span data-i18n="paint_ratio">混合详情</span>
-        </h2>
-        <div class="flex items-center gap-2">
-          <label class="text-[10px] font-semibold text-slate-400" data-i18n="volume_selection">基料容量:</label>
-          <select id="volumeSelect" class="min-h-9 bg-[#f8faf7] text-sm font-semibold px-2 py-1.5 rounded border border-[#cfdcd3] outline-none focus:ring-2 focus:ring-primary/30 text-slate-700">
-            <option value="50ml">50 mL</option>
-            <option value="100ml">100 mL</option>
-            <option value="500ml">500 mL</option>
-            <option value="1l" selected>1 L</option>
-            <option value="5l">5 L</option>
-            <option value="20l">20 L</option>
-          </select>
-        </div>
-      </div>
+    <details class="manual-panel" id="manualDetails"><summary><span data-i18n="manual_title">手动微调色浆</span></summary>
+      <div class="manual-inner"><div class="manual-toolbar"><button id="unlockFormulaBtn" class="action secondary" data-i18n="unlock_formula">编辑当前配方</button><button id="addFormulaBtn" class="action secondary" data-i18n="add_formula">浓度 +5%</button><button id="resetFormulaBtn" class="action secondary" data-i18n="reset_formula">清空配方</button></div><div id="paintSlidersContainer"></div></div>
+    </details>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div class="metric-slab">
-          <span class="text-[10px] font-semibold text-slate-400 mb-1" data-i18n="total_pigment_weight">总颜料重量</span>
-          <div class="flex flex-col items-start gap-1">
-            <strong class="text-2xl font-black text-primary font-mono leading-none" id="totalPigmentWeight">0.0g</strong>
-            <span id="totalPigmentVolume" class="text-[10px] leading-tight text-slate-500 font-semibold">≈0.00mL 湿体积</span>
-          </div>
-        </div>
-        <div class="metric-slab">
-          <span class="text-[10px] font-semibold text-slate-400 mb-1" data-i18n="per_liter_usage">每升用量</span>
-          <strong class="text-2xl font-black text-slate-700 font-mono leading-none" id="perLiterAmount">0.00 g/L</strong>
-        </div>
-      </div>
-      
-      <div id="simulationReport" class="bg-dark text-white rounded-lg p-3 border border-[#273a35] space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <span class="min-w-0 text-[10px] font-semibold text-slate-300" data-i18n="simulation_title">黑白基材模型估算</span>
-          <span id="hidingStatus" class="text-[10px] font-bold px-2 py-1 rounded bg-slate-700">未计算</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <div>
-            <span class="block text-[9px] text-slate-400 font-semibold" data-i18n="single_coat_label">一遍黑底</span>
-            <div class="flex items-center gap-1.5 mt-1">
-              <span id="singleCoatSwatch" class="w-5 h-5 rounded border border-white/20 bg-black"></span>
-              <strong id="singleCoatValue" class="text-xs font-mono">--</strong>
-            </div>
-          </div>
-          <div>
-            <span class="block text-[9px] text-slate-400 font-semibold" data-i18n="double_coat_label">两遍黑底</span>
-            <div class="flex items-center gap-1.5 mt-1">
-              <span id="doubleCoatSwatch" class="w-5 h-5 rounded border border-white/20 bg-black"></span>
-              <strong id="doubleCoatValue" class="text-xs font-mono">--</strong>
-            </div>
-          </div>
-          <div>
-            <span class="block text-[9px] text-slate-400 font-semibold" data-i18n="white_two_coat_label">两遍白底</span>
-            <div class="flex items-center gap-1.5 mt-1">
-              <span id="whiteTwoCoatSwatch" class="w-5 h-5 rounded border border-slate-400 bg-white"></span>
-              <strong id="whiteTwoCoatValue" class="text-xs font-mono">--</strong>
-            </div>
-          </div>
-          <div>
-            <span class="block text-[9px] text-slate-400 font-semibold" data-i18n="substrate_shift_label">黑白基材差异</span>
-            <strong id="substrateShiftValue" class="block mt-1 text-xs font-mono">--</strong>
-          </div>
-        </div>
-        <p id="simulationNote" class="text-[10px] leading-relaxed text-slate-300">比较黑白基材上的一遍/两遍施工；没有完整光谱曲线时，本结果为基于 Lab、批次强度和遮盖力的经验模拟。</p>
-      </div>
-      
-      <label class="flex items-center gap-2 text-sm text-slate-700">
-        <input id="includePendingPurchase" type="checkbox" class="accent-primary">
-        <span data-i18n="include_pending_purchase">生成候选时纳入待采购的 PG36 绿浆</span>
-      </label>
-      <button id="generateRecipeBtn" class="primary-action">
-        <i class="fa fa-magic text-secondary"></i> <span data-i18n="generate_recipe">AI 智能生成配方</span>
-      </button>
+    <section id="library" class="library"><div class="library-title"><h2 data-i18n="nav_library">色卡库</h2><span data-i18n="catalog_count">193 个常规色</span></div>
+      <h3 data-i18n="presets_title">预设配方</h3><div id="recipePresetsContainer"></div>
+      <details id="libraryDetails"><summary data-i18n="all_colors">浏览全部 RAL 色号</summary><div id="ralPaletteContainer"></div></details>
     </section>
-
-    <section id="candidateSelector" class="candidate-strip tool-card hidden p-4 md:p-5">
-      <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <h2 class="text-base font-semibold leading-5 text-primary" data-i18n="candidate_section">模型候选</h2>
-        <span class="text-sm text-slate-500" data-i18n="candidate_policy">临时未校准模型政策：总量106g/L，0.5g/L 网格，活性色浆≥1.0g/L，最多4种；非设备或物理准确度验证。</span>
-      </div>
-      <div id="candidateList" class="mt-3 grid gap-x-5 gap-y-1 md:grid-cols-3"></div>
-    </section>
-
-    <!-- 模块 3：颜料滑块区 -->
-    <section class="tool-card sliders-card p-4 md:p-5">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
-        <h2 class="text-base font-semibold leading-5 text-slate-800 flex items-center gap-2">
-          <i class="fa fa-sliders text-primary"></i> <span data-i18n="paint_weight_adjustment">颜料重量调节</span>
-        </h2>
-        <div class="flex gap-2 w-full sm:w-auto">
-          <button id="resetFormulaBtn" class="soft-action bg-[#edf2ed] text-slate-600 hover:bg-[#e0e8e1]">
-            <i class="fa fa-unlock-alt"></i> <span data-i18n="reset_formula">清空颜料</span>
-          </button>
-          <button id="addFormulaBtn" class="soft-action bg-secondary/20 text-[#7a5612] hover:bg-secondary/30">
-            <i class="fa fa-plus"></i> <span data-i18n="add_formula">微调 (+5%)</span>
-          </button>
-        </div>
-      </div>
-      
-      <div id="paintSlidersContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-        <!-- JS 动态注入 -->
-      </div>
-    </section>
-
-    <!-- 模块 4：可视化分析与导出 -->
-    <section class="export-grid grid grid-cols-1 gap-4">
-      <div class="tool-card p-5 flex flex-col justify-center items-center h-56">
-        <div class="w-full h-full relative max-w-[200px]">
-          <canvas id="paintChart"></canvas>
-        </div>
-      </div>
-
-      <div class="bg-dark rounded-lg shadow-card p-5 text-white flex flex-col justify-between relative overflow-hidden h-56 border border-[#273a35]">
-        <h2 class="text-base font-semibold leading-5 relative z-10" data-i18n="package_preview_export">预览与导出</h2>
-        
-        <div class="space-y-3 relative z-10">
-          <div class="bg-white/5 p-3 rounded-lg border border-white/5 shadow-inner">
-            <h3 class="text-[10px] font-semibold text-gray-400 mb-1.5" data-i18n="recipe_includes_title">配方包含</h3>
-            <ul class="text-[10px] text-gray-300 space-y-1" id="recipeIncludesList"></ul>
-          </div>
-          
-          <div class="flex gap-2">
-            <button id="copyRecipeBtn" disabled class="flex-1 min-h-10 py-3 bg-white/10 rounded-lg font-semibold text-sm hover:bg-white/20 transition flex justify-center items-center gap-2 border border-white/10 active:scale-95 disabled:opacity-50">
-              <i class="fa fa-copy"></i><span data-i18n="copy_recipe">复制</span>
-            </button>
-            <button id="exportRecipeBtn" disabled class="flex-1 min-h-10 py-3 bg-primary rounded-lg font-semibold text-sm hover:bg-[#1f5b50] transition flex justify-center items-center gap-2 active:scale-95 disabled:opacity-50">
-              <i class="fa fa-download"></i><span data-i18n="export_recipe">导出</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 模块 5：预设与色卡展示区 -->
-    <section class="presets-card pt-1">
-      <h3 class="text-sm font-semibold text-slate-500 mb-3 pl-1" data-i18n="recommended_recipes">推荐配方库 (点击加载)</h3>
-      <div class="flex overflow-x-auto gap-3 pb-4 hide-scrollbar" id="recipePresetsContainer">
-        <!-- 动态生成 -->
-      </div>
-    </section>
-
-    <section class="palette-card pb-6">
-      <h3 class="text-sm font-semibold text-slate-500 mb-3 pl-1" data-i18n="ral_palette">RAL 颜色全集</h3>
-      <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 bg-panel p-3 rounded-lg border border-[#d6e1d9] shadow-card max-h-[300px] overflow-y-auto" id="ralPaletteContainer">
-        <!-- 动态生成 -->
-      </div>
-    </section>
-
   </main>
-  
-  <div id="notification" class="fixed top-4 left-1/2 -translate-x-1/2 bg-dark text-white px-6 py-3 rounded-lg shadow-2xl transform -translate-y-20 opacity-0 transition-all duration-300 z-[100] text-xs font-bold flex items-center gap-2 min-w-max"></div>
+  <div id="notification" role="status" aria-live="polite" hidden></div>
+
 
   <script>
     /**
@@ -372,7 +128,7 @@
     const { activateRalPreset, rgbToHex } = window.MooCowColorCore;
 
     function getTargetColorName(color, language = 'en') {
-      return color?.[`name_${language}`] || color?.name_zh || color?.name_en || color?.code || '';
+      return color?.[`name_${language}`] || color?.name_en || color?.name_zh || color?.code || '';
     }
 
     Object.assign(TRANSLATIONS.zh, {
@@ -418,9 +174,64 @@
       target_source_notice: "目標色はQTCのデジタル参考値です。通常色193色の配合を計算できます。残りの23色は蛍光・パール・金属調の効果顔料を必要とします。乾燥後の塗色は実物の色見本でご確認ください。"
     });
 
+    // Interface labels follow the order Chinese, English and Japanese.
+    const workbenchLabels = {
+      model_illuminant: ["模型 D65 / 2°", "Model D65 / 2°", "モデル D65 / 2°"],
+      lab_readings: ["黑底两遍的 Lab 对照", "Two-coat Lab on black", "黒下地・二層の Lab 比較"],
+      lab_difference: ["预测 − 目标", "Predicted − target", "予測 − 目標"],
+      mass_input: ["湿重（克）", "Wet mass (grams)", "湿潤質量（グラム）"],
+      jump_content: ["跳到工作台","Skip to workbench","調色台へ移動"],
+      nav_work: ["工作台","Workbench","調色台"],
+      nav_library: ["色卡库","Colour library","色見本帳"],
+      work_title: ["调色工作台","Colour workbench","調色ワークベンチ"],
+      reference_system: ["RAL CLASSIC · QTC 电子色卡","RAL CLASSIC · QTC digital reference","RAL CLASSIC · QTC 電子色見本"],
+      target_pick: ["目标色号","Target colour","目標色番号"],
+      ral_search_label: ["搜索色号或色名","Search colour code or name","色番号・色名を検索"],
+      ral_search_placeholder: ["搜索色号或色名","Search code or colour name","色番号・色名を検索"],
+      generate_recipe: ["计算候选配方","Calculate recipes","候補配合を計算"],
+      compare_title: ["色样对照","Colour comparison","色見本の比較"],
+      black_basis: ["黑底 · 两遍涂层","Black substrate · Two coats","黒下地・二層塗装"],
+      target_sample: ["目标色","Target colour","目標色"],
+      predicted_sample: ["预测干膜色","Predicted dry colour","予測塗膜色"],
+      delta_e_label: ["两遍模型色差","Two-coat difference","二層の予測色差"],
+      hiding_metric: ["两遍遮盖率","Two-coat hiding","二層の隠蔽率"],
+      backing_metric: ["黑白底色差","Substrate shift","黒白下地の色差"],
+      drawdown_note: ["实际成色需用干膜刮样确认。","Verify on a dry drawdown.","乾燥塗膜で確認してください。"],
+      candidate_section: ["切换候选配方","Compare candidates","候補配合を切り替え"],
+      weigh_title: ["称量配方","Batch recipe","秤量配合"],
+      volume_selection: ["基料容量","Base volume","ベース容量"],
+      total_pigment_weight: ["色浆湿重合计","Total wet colorant","色材の総湿潤質量"],
+      paint_column: ["色浆","Colorant","色材"],
+      weight_column: ["湿重 / g","Wet mass / g","湿潤質量 / g"],
+      export_recipe: ["导出 TXT","Export TXT","TXT 保存"],
+      copy_recipe: ["复制配方","Copy recipe","配合をコピー"],
+      model_details: ["查看模型依据","Model details","モデルの詳細"],
+      manual_title: ["手动微调色浆","Adjust colorants manually","色材を手動調整"],
+      unlock_formula: ["编辑当前配方","Edit current recipe","配合を編集"],
+      add_formula: ["浓度 +5%","Increase by 5%","濃度 +5%"],
+      reset_formula: ["清空配方","Clear recipe","配合をクリア"],
+      catalog_count: ["193 个常规色","193 solid colours","通常色 193 色"],
+      presets_title: ["已有预设配方","Preset recipes","既存の配合"],
+      all_colors: ["浏览全部 RAL 色号","Browse all RAL colours","全 RAL 色を表示"],
+      source_empty: ["待计算","No recipe","未計算"],
+      source_preset: ["预设配方","Preset recipe","既存配合"],
+      source_manual: ["手动配方","Manual recipe","手動配合"],
+      empty_doses: ["计算候选配方后可查看各色浆用量。","Calculate a recipe to see the colorant doses.","候補を計算すると、色材ごとの必要量が表示されます。"],
+      no_matches: ["没有匹配的色号","No matching colours","該当する色はありません"],
+      copied: ["配方已复制","Recipe copied","配合をコピーしました"],
+      copy_failed: ["复制失败，可导出 TXT","Copy failed. Use Export TXT.","コピーできません。TXT 保存をご利用ください。"],
+      cleared: ["配方已清空","Recipe cleared","配合をクリアしました"],
+      adjusted: ["色浆用量已增加 5%","Colorant doses increased by 5%","色材の量を 5% 増やしました"],
+      unlock_notice: ["已开启手动调整","Manual adjustment enabled","手動調整が可能です"],
+    };
+    ['zh', 'en', 'ja'].forEach((language, index) => {
+      for (const [label, text] of Object.entries(workbenchLabels)) TRANSLATIONS[language][label] = text[index];
+    });
+
+
     document.addEventListener('DOMContentLoaded', () => {
         let currentLanguage = 'zh';
-        let paintChart = null;
+        let notificationTimer;
         let currentState = { ral: null, generatedCandidates: [], selectedCandidateId: null, volume: '1l', volumeFactor: 1, colorOffset: null, lastEvaluation: null };
         let activeRecipeGpl = {};
         let dosesLocked = false;
@@ -461,7 +272,13 @@
             candidateList: document.getElementById('candidateList'),
             recipePresetsContainer: document.getElementById("recipePresetsContainer"),
             ralPaletteContainer: document.getElementById('ralPaletteContainer'),
-            recipeIncludesList: document.getElementById('recipeIncludesList'),
+            activeDoses: document.getElementById('activeDoses'),
+            currentColorName: document.getElementById('currentColorName'),
+            recipeSource: document.getElementById('recipeSource'),
+            mixSource: document.getElementById('mixSource'),
+            selectedDE: document.getElementById('selectedDE'),
+            hidingValue: document.getElementById('hidingValue'),
+            unlockFormulaBtn: document.getElementById('unlockFormulaBtn'),
             hidingStatus: document.getElementById('hidingStatus'),
             singleCoatValue: document.getElementById('singleCoatValue'),
             doubleCoatValue: document.getElementById('doubleCoatValue'),
@@ -473,16 +290,22 @@
             simulationNote: document.getElementById('simulationNote')
         };
 
-        function showNotification(m, t = 'success') {
-            elements.notification.innerHTML = `<i class="fa ${t==='error'?'fa-exclamation-triangle':'fa-check-circle'}"></i> <span>${m}</span>`;
-            elements.notification.classList.remove('-translate-y-20', 'opacity-0');
-            elements.notification.classList.add('translate-y-0', 'opacity-100');
-            if(t==='error') elements.notification.classList.replace('bg-dark', 'bg-accent');
-            else elements.notification.classList.replace('bg-accent', 'bg-dark');
-            setTimeout(() => {
-                elements.notification.classList.add('-translate-y-20', 'opacity-0');
-                elements.notification.classList.remove('translate-y-0', 'opacity-100');
-            }, 2500);
+        function showNotification(message, kind = 'success') {
+            clearTimeout(notificationTimer);
+            elements.notification.textContent = message;
+            elements.notification.dataset.kind = kind;
+            elements.notification.hidden = false;
+            notificationTimer = setTimeout(() => { elements.notification.hidden = true; }, 2200);
+        }
+
+        function paintSample(element, hex) {
+            const [red, green, blue] = hex.slice(1).match(/../g).map(pair => {
+                const srgb = parseInt(pair, 16) / 255;
+                return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+            });
+            const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+            element.style.color = luminance > 0.179 ? '#000000' : '#ffffff';
+            element.style.backgroundColor = hex;
         }
 
         function calculateTotals() {
@@ -550,8 +373,9 @@
                 let w = Number(s.value);
                 if (w > 0) { currentRecipe[s.dataset.paint] = w; totalW += w; }
             });
+            elements.mixedColorArea.classList.toggle('unmixed', totalW === 0);
             if (totalW === 0) {
-                elements.mixedColorArea.style.backgroundColor = '#000000';
+                paintSample(elements.mixedColorArea, '#e9ece9');
                 elements.mixedHex.textContent = '—';
                 updateSimulationPanel(null);
                 return;
@@ -563,16 +387,30 @@
             const rgb = evaluation ? evaluation.double.rgb : simulateOverSubstrate(currentRecipe, BLACK_SUBSTRATE_RGB, 2, { volumeFactor: currentState.volumeFactor }).rgb;
             
             const mixedHex = rgbToHex(rgb);
-            elements.mixedColorArea.style.backgroundColor = mixedHex;
+            paintSample(elements.mixedColorArea, mixedHex);
             elements.mixedHex.textContent = mixedHex;
             updateSimulationPanel(evaluation);
         }
 
         function updateSimulationPanel(evaluation) {
             currentState.lastEvaluation = evaluation;
+            const target = evaluation?.targetLab || currentState.ral?.targetLab;
+            const prediction = evaluation?.double.lab;
+            const delta = prediction?.map((value, channel) => value - target[channel]);
+            document.querySelectorAll('.lab-readings tbody tr').forEach((row, index) => {
+                const lab = [target, prediction, delta][index];
+                row.querySelectorAll('td').forEach((cell, channel) => {
+                    const value = lab?.[channel];
+                    cell.textContent = Number.isFinite(value)
+                        ? (index === 2 && value >= 0 ? '+' : '') + value.toFixed(2)
+                        : '—';
+                });
+            });
             if (!evaluation) {
                 elements.hidingStatus.textContent = currentLanguage === 'zh' ? '未计算' : currentLanguage === 'ja' ? '未計算' : 'Not calculated';
-                elements.hidingStatus.className = 'text-[10px] font-black px-2 py-1 rounded bg-slate-700';
+                elements.hidingStatus.dataset.grade = 'empty';
+                elements.selectedDE.textContent = '—';
+                elements.hidingValue.textContent = '—';
                 elements.singleCoatValue.textContent = '--';
                 elements.doubleCoatValue.textContent = '--';
                 elements.whiteTwoCoatValue.textContent = '--';
@@ -589,38 +427,20 @@
             }
 
             const statusMap = {
-                excellent: {
-                    zh: '模型一遍接近',
-                    en: 'Model close, 1 coat',
-                    ja: 'モデル一層近似',
-                    cls: 'text-[10px] font-black px-2 py-1 rounded bg-green-500 text-white'
-                },
-                pass: {
-                    zh: '模型两遍接近',
-                    en: 'Model close, 2 coats',
-                    ja: 'モデル二層近似',
-                    cls: 'text-[10px] font-black px-2 py-1 rounded bg-primary text-white'
-                },
-                warning: {
-                    zh: '模型边界',
-                    en: 'Model borderline',
-                    ja: 'モデル境界',
-                    cls: 'text-[10px] font-black px-2 py-1 rounded bg-yellow-500 text-slate-900'
-                },
-                fail: {
-                    zh: '模型高风险',
-                    en: 'High model risk',
-                    ja: 'モデル高リスク',
-                    cls: 'text-[10px] font-black px-2 py-1 rounded bg-accent text-white'
-                }
+                excellent: { zh: '模型一遍接近', en: 'Model close in one coat', ja: '一層で近似' },
+                pass: { zh: '模型两遍接近', en: 'Model close in two coats', ja: '二層で近似' },
+                warning: { zh: '模型边界', en: 'Model borderline', ja: 'モデルの境界域' },
+                fail: { zh: '模型高风险', en: 'High model risk', ja: 'モデル上の高リスク' }
             };
             const info = statusMap[evaluation.grade] || statusMap.fail;
-            elements.hidingStatus.textContent = info[currentLanguage] || info.en;
-            elements.hidingStatus.className = info.cls;
+            elements.hidingStatus.textContent = info[currentLanguage];
+            elements.hidingStatus.dataset.grade = evaluation.grade;
+            elements.selectedDE.textContent = evaluation.dE.toFixed(2);
+            elements.hidingValue.textContent = (evaluation.double.alpha * 100).toFixed(1) + '%';
             elements.singleCoatValue.textContent = `dE ${evaluation.singleDE.toFixed(2)}`;
             elements.doubleCoatValue.textContent = `dE ${evaluation.dE.toFixed(2)}`;
             elements.whiteTwoCoatValue.textContent = `dE ${evaluation.whiteDE.toFixed(2)}`;
-            elements.substrateShiftValue.textContent = `dE ${evaluation.substrateShift.toFixed(2)}`;
+            elements.substrateShiftValue.textContent = evaluation.substrateShift.toFixed(2);
             elements.singleCoatSwatch.style.backgroundColor = rgbToHex(evaluation.single.rgb);
             elements.doubleCoatSwatch.style.backgroundColor = rgbToHex(evaluation.double.rgb);
             elements.whiteTwoCoatSwatch.style.backgroundColor = rgbToHex(evaluation.doubleWhite.rgb);
@@ -630,32 +450,37 @@
             const proxyPct = Math.round((familyCoverage?.proxyFraction || 0) * 100);
             const familyGap = familyCoverage?.missingCi?.length ? familyCoverage.missingCi.join('/') : 'none';
             const spreadRisk = evaluation.modelSpread >= 13;
-            const noteZh = `黑底一遍dE2000=${evaluation.singleDE.toFixed(2)}，黑底两遍dE2000=${evaluation.dE.toFixed(2)}，白底两遍dE2000=${evaluation.whiteDE.toFixed(2)}，黑白基材差异dE=${evaluation.substrateShift.toFixed(2)}，模型分歧dE=${evaluation.modelSpread.toFixed(2)}，参考可信度=${confidencePct}%。光谱覆盖：GOLDEN实测=${exactPct}%，CHSOS/锚定代理=${proxyPct}%，缺口=${familyGap}；${TRANSLATIONS.zh.composition_sources} 代理光谱与当前批次干膜之间的差异仍需用实测刮样校准。${spreadRisk ? '模型分歧偏大，必须刮样确认。' : ''}${evaluation.grade === 'fail' ? '建议加白浆/底漆/膜厚或重新打样。' : '仍需用实际刮样校准。'}`;
-            const noteEn = `Black one-coat dE2000=${evaluation.singleDE.toFixed(2)}, black two-coat dE2000=${evaluation.dE.toFixed(2)}, white two-coat dE2000=${evaluation.whiteDE.toFixed(2)}, black-white substrate shift dE=${evaluation.substrateShift.toFixed(2)}, model spread dE=${evaluation.modelSpread.toFixed(2)}, reference confidence=${confidencePct}%. Spectral coverage: GOLDEN measured=${exactPct}%, CHSOS/anchored proxy=${proxyPct}%, gaps=${familyGap}; ${TRANSLATIONS.en.composition_sources} Check the proxy spectra against current-lot dry drawdowns. ${spreadRisk ? 'Model disagreement is high; confirm with a physical drawdown. ' : ''}${evaluation.grade === 'fail' ? 'Use white hiding paste, primer, more film thickness, or re-sample.' : 'Still calibrate with a physical drawdown.'}`;
-            const noteJa = `黒下地一層dE2000=${evaluation.singleDE.toFixed(2)}、黒下地二層dE2000=${evaluation.dE.toFixed(2)}、白下地二層dE2000=${evaluation.whiteDE.toFixed(2)}、黒白下地差dE=${evaluation.substrateShift.toFixed(2)}、モデル差dE=${evaluation.modelSpread.toFixed(2)}、参考信頼度=${confidencePct}%。スペクトルカバレッジ：GOLDEN実測=${exactPct}%、CHSOS/アンカープロキシ=${proxyPct}%、不足=${familyGap}。${TRANSLATIONS.ja.composition_sources} 代用スペクトルは現行ロットの乾燥塗膜で検証してください。${spreadRisk ? 'モデル差が大きいため、必ず実塗装で確認してください。' : ''}${evaluation.grade === 'fail' ? '白色隠蔽材、下塗り、膜厚、再試験が必要です。' : '実塗装サンプルで校正してください。'}`;
+            const noteZh = `黑底一遍dE2000=${evaluation.singleDE.toFixed(2)}，黑底两遍dE2000=${evaluation.dE.toFixed(2)}，白底两遍dE2000=${evaluation.whiteDE.toFixed(2)}，黑白基材差异dE=${evaluation.substrateShift.toFixed(2)}，模型分歧dE=${evaluation.modelSpread.toFixed(2)}，参考可信度=${confidencePct}%。光谱覆盖：GOLDEN实测=${exactPct}%，CHSOS/锚定代理=${proxyPct}%，缺口=${familyGap}；${TRANSLATIONS.zh.composition_sources} 代理光谱与当前批次干膜之间的差异仍需用实测刮样校准。${spreadRisk ? '模型分歧偏大，必须刮样确认。' : ''}${evaluation.grade === 'fail' ? '此配方在模型中属于高风险。' : '仍需用实际刮样校准。'}`;
+            const noteEn = `Black one-coat dE2000=${evaluation.singleDE.toFixed(2)}, black two-coat dE2000=${evaluation.dE.toFixed(2)}, white two-coat dE2000=${evaluation.whiteDE.toFixed(2)}, black-white substrate shift dE=${evaluation.substrateShift.toFixed(2)}, model spread dE=${evaluation.modelSpread.toFixed(2)}, reference confidence=${confidencePct}%. Spectral coverage: GOLDEN measured=${exactPct}%, CHSOS/anchored proxy=${proxyPct}%, gaps=${familyGap}; ${TRANSLATIONS.en.composition_sources} Check the proxy spectra against current-lot dry drawdowns. ${spreadRisk ? 'Model disagreement is high; confirm with a physical drawdown. ' : ''}${evaluation.grade === 'fail' ? 'The model assigns this recipe a high risk.' : 'Still calibrate with a physical drawdown.'}`;
+            const noteJa = `黒下地一層dE2000=${evaluation.singleDE.toFixed(2)}、黒下地二層dE2000=${evaluation.dE.toFixed(2)}、白下地二層dE2000=${evaluation.whiteDE.toFixed(2)}、黒白下地差dE=${evaluation.substrateShift.toFixed(2)}、モデル差dE=${evaluation.modelSpread.toFixed(2)}、参考信頼度=${confidencePct}%。スペクトルカバレッジ：GOLDEN実測=${exactPct}%、CHSOS/アンカープロキシ=${proxyPct}%、不足=${familyGap}。${TRANSLATIONS.ja.composition_sources} 代用スペクトルは現行ロットの乾燥塗膜で検証してください。${spreadRisk ? 'モデル差が大きいため、必ず実塗装で確認してください。' : ''}${evaluation.grade === 'fail' ? 'この配合のモデルリスクは高めです。' : '実塗装サンプルで校正してください。'}`;
             elements.simulationNote.textContent = currentLanguage === 'zh' ? noteZh : currentLanguage === 'ja' ? noteJa : noteEn;
         }
 
         function updatePaintChart() {
-            if (!paintChart) return;
-            const labels = [], data = [], colors = [];
-            Object.keys(PAINT_DATA).forEach(code => {
-                const slider = document.getElementById(`slider${code}`);
-                const val = Number(slider ? slider.value : 0);
-                if (val > 0) {
-                    labels.push(PAINT_DATA[code][`name_${currentLanguage}`] || code); 
-                    data.push(val);
-                    colors.push(PAINT_DATA[code].hex || '#CCCCCC');
-                }
-            });
-            paintChart.data = { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 1, borderColor: '#1E293B' }] };
-            paintChart.update();
+            const labels = TRANSLATIONS[currentLanguage];
+            const doses = Object.entries(PAINT_DATA).map(([code, paint]) => ({
+                code, paint, mass: Number(document.getElementById(`slider${code}`).value)
+            })).filter(row => row.mass > 0).sort((a, b) => b.mass - a.mass);
+            const active = currentState.generatedCandidates.find(item => item.id === currentState.selectedCandidateId);
+            let source = labels.source_empty;
+            if (active) source = getCandidateName(active);
+            else if (doses.length) source = dosesLocked ? labels.source_preset : labels.source_manual;
+            elements.recipeSource.textContent = source;
+            elements.mixSource.textContent = source;
+            elements.unlockFormulaBtn.disabled = !dosesLocked;
+            elements.addFormulaBtn.disabled = !doses.length;
+            elements.paintChart.innerHTML = doses.map(({ paint, mass }) =>
+                `<span style="--chip:${paint.hex};flex:${mass} 1 0%"></span>`
+            ).join('');
+            elements.activeDoses.innerHTML = doses.map(({ code, paint, mass }) =>
+                `<div class="material-row" role="row"><span role="cell"><i class="chip" style="--chip:${paint.hex}" aria-hidden="true"></i><b>${code}</b> ${paint[`name_${currentLanguage}`]}</span><em role="cell">${formatMass(mass)}</em></div>`
+            ).join('') || `<div class="dose-empty" role="row"><span role="cell">${labels.empty_doses}</span></div>`;
         }
 
         function resetAllSliders() {
             clearGeneratedCandidates();
             updatePaintWeights({}, false);
-            showNotification(currentLanguage === 'zh' ? '滑块已重置并解锁' : 'Unlocked & Cleared');
+            showNotification(TRANSLATIONS[currentLanguage].cleared);
         }
 
         function updatePaintWeights(recipeGpl, locked) {
@@ -669,6 +494,11 @@
                 slider.max = Math.max(TOTAL_PIGMENT_PER_LITER * VOLUME_FACTORS['20l'] * factor, mass).toFixed(6);
                 slider.value = mass.toFixed(6);
                 slider.disabled = locked;
+                const input = document.getElementById(`mass${code}`);
+                input.value = slider.value;
+                input.step = slider.step;
+                input.max = slider.max;
+                input.disabled = locked;
                 document.getElementById(`value${code}`).textContent = doseText(code, Number(slider.value));
             });
             calculateTotals(); updatePaintChart();
@@ -712,17 +542,16 @@
                 const minDoseGpl = Number.isFinite(candidate.minDoseGpl) ? candidate.minDoseGpl : 0;
                 const minDose = minDoseGpl * currentState.volumeFactor;
                 const dE = Number.isFinite(metrics.dE) ? metrics.dE.toFixed(2) : '--';
-                const hiding = Number.isFinite(metrics.hidingAlpha) ? `${Math.round(metrics.hidingAlpha * 100)}%` : '--';
+                const hiding = Number.isFinite(metrics.hidingAlpha) ? `${(metrics.hidingAlpha * 100).toFixed(1)}%` : '--';
                 const shift = Number.isFinite(metrics.substrateShift) ? metrics.substrateShift.toFixed(2) : '--';
-                return `
-                    <button type="button" class="candidate-option min-w-0 border-b py-2 text-left text-sm leading-5 transition-colors ${selected ? 'border-primary text-primary' : 'border-[#d6e1d9] text-slate-700 hover:border-primary hover:text-primary'}" data-candidate-id="${candidate.id}" aria-pressed="${selected}">
-                      <span class="block font-semibold">${getCandidateName(candidate)}</span>
-                      <span class="block">${labels.candidate_two_coat}: ${dE}</span>
-                      <span class="block">${labels.candidate_active}: ${candidate.activeCount}</span>
-                      <span class="block">${labels.candidate_min_dose}: ${formatMass(minDose)}g</span>
-                      <span class="block">${labels.candidate_stability}: ${hiding} / ${shift} dE</span>
-                      <span class="block">${labels.candidate_risk}: ${getCandidateRisk(metrics, labels)}</span>
-                    </button>`;
+                const details = [
+                    `${labels.candidate_two_coat}: ${dE}`, `${labels.candidate_active}: ${candidate.activeCount}`,
+                    `${labels.candidate_min_dose}: ${formatMass(minDose)} g`, `${labels.candidate_stability}: ${hiding} / ${shift}`,
+                    `${labels.candidate_risk}: ${getCandidateRisk(metrics, labels)}`
+                ].join(' · ');
+                return `<button type="button" class="candidate-option" data-candidate-id="${candidate.id}" data-candidate-de="${dE}" aria-pressed="${selected}" title="${details}">
+                    <strong>${getCandidateName(candidate)}</strong><span class="candidate-score">ΔE00 ${dE}</span>
+                </button>`;
             }).join('');
         }
 
@@ -736,7 +565,7 @@
             return candidate;
         }
 
-        function generateReferenceRecipe() {
+        function generateReferenceRecipe(notify = true) {
             if (!currentState.ral || currentState.ral.ral === 'RAL') {
                 showNotification("zh" === currentLanguage ? "请先选择颜色" : "Select a RAL color", "error");
                 return;
@@ -744,7 +573,7 @@
 
             currentState.generatedCandidates = elements.includePendingPurchase.checked
                 ? generateCandidates(currentState.ral, { includePendingPurchase: true })
-                : generateCandidates(currentState.ral);
+                : (runtime.lookupStockedCandidates(window.MooCowStockedRecipes, currentState.ral) || generateCandidates(currentState.ral));
             currentState.selectedCandidateId = null;
             const selected = selectGeneratedCandidate(currentState.generatedCandidates[0]?.id);
             if (!selected) {
@@ -759,16 +588,13 @@
                 : currentLanguage === 'ja'
                   ? `モデル計算完了: 二層dE ${evaluation.dE.toFixed(2)}`
                   : `Simulation done: two-coat dE ${evaluation.dE.toFixed(2)}`;
-            showNotification(msg, evaluation.grade === 'fail' ? 'error' : 'success');
-
-            if (window.innerWidth < 768) {
-                document.getElementById('paintSlidersContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            if (notify !== false) showNotification(msg, evaluation.grade === 'fail' ? 'error' : 'success');
         }
 
         function renderColorDisplay(d) {
             if (!d || !d.ral) return;
-            elements.targetColorArea.style.backgroundColor = d.hex;
+            paintSample(elements.targetColorArea, d.hex);
+            elements.currentColorName.textContent = getTargetColorName(d, currentLanguage);
             elements.currentRalCode.textContent = d.ral;
             elements.currentHex.textContent = d.hex;
             updateVisualMix();
@@ -785,22 +611,15 @@
         }
 
         function initRecipePresets() {
-            elements.recipePresetsContainer.innerHTML = ralPaintMap.filter(c => c.baseRecipe).map(d => `
-                <button class="recipe-preset flex-shrink-0 w-36 bg-panel border border-[#d6e1d9] rounded-lg p-3 flex flex-col items-start gap-2 hover:border-primary hover:-translate-y-0.5 shadow-card active:scale-95 transition-all" data-ral="${d.ral}">
-                  <div class="w-full h-10 rounded-md shadow-inner" style="background-color: ${d.hex};"></div>
-                  <div class="text-left w-full">
-                    <div class="text-[11px] font-semibold text-gray-800 truncate">${getTargetColorName(d, currentLanguage)}</div>
-                    <div class="text-[9px] text-primary font-semibold mt-0.5">${d.ral}</div>
-                  </div>
-                </button>`).join('');
+            elements.recipePresetsContainer.innerHTML = ralPaintMap.filter(color => color.baseRecipe).map(color =>
+                `<button class="recipe-preset" data-ral="${color.ral}"><i style="--chip:${color.hex}" aria-hidden="true"></i><b>${color.ral}</b><small>${getTargetColorName(color, currentLanguage)}</small></button>`
+            ).join('');
         }
 
         function initRalPalette() {
-            elements.ralPaletteContainer.innerHTML = ralPaintMap.map(d => `
-                <button class="ral-palette group flex flex-col items-center bg-[#f8faf7] p-1 rounded-lg border border-[#d9e3db] hover:border-primary hover:shadow-md transition-all active:scale-95" data-ral="${d.ral}">
-                  <div class="w-full h-8 rounded-md shadow-inner" style="background-color: ${d.hex};"></div>
-                  <div class="text-[8px] font-semibold mt-1 text-gray-500">${d.ral}</div>
-                </button>`).join('');
+            elements.ralPaletteContainer.innerHTML = ralPaintMap.map(color =>
+                `<button class="ral-palette" data-ral="${color.ral}" title="${getTargetColorName(color, currentLanguage)}"><i style="--chip:${color.hex}" aria-hidden="true"></i><b>${color.ral}</b></button>`
+            ).join('');
         }
 
         function switchLanguage(l) {
@@ -811,10 +630,11 @@
                 const k = el.getAttribute('data-i18n-placeholder'); if (trans[k]) el.placeholder = trans[k]; 
             });
             
-            const includes = l === 'zh' ? ['RAL代码和颜色','15色浆湿重与体积换算（1支PG36待采购）','黑白基材一遍/两遍对比'] : l === 'en' ? ['RAL Code & Color','15 colorant wet-mass/volume conversions (PG36 pending purchase)','Black/white substrate comparison'] : ['RALコードと色','15色浆の湿潤質量・体積換算（PG36は未購入）','黒白下地一層・二層比較'];
-            elements.recipeIncludesList.innerHTML = includes.map(t => `<li class="flex items-center gap-1.5"><i class="fa fa-check-circle text-green-500"></i>${t}</li>`).join('');
-
-            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+            document.title = `MOOCOW · ${trans.work_title}`;
+            document.querySelectorAll('.lang-btn').forEach(button => {
+                button.classList.toggle('active', button.dataset.lang === l);
+                button.setAttribute('aria-pressed', String(button.dataset.lang === l));
+            });
             Object.keys(PAINT_DATA).forEach(code => {
                 const el = document.querySelector(`[data-i18n-paint="${code}"]`);
                 if (el) el.textContent = PAINT_DATA[code][`name_${l}`] || code;
@@ -824,8 +644,8 @@
             });
             initRalSelect(); initRecipePresets(); initRalPalette();
             if (currentState.ral) renderColorDisplay(currentState.ral);
+            calculateTotals();
             updatePaintChart();
-            if (currentState.lastEvaluation) updateSimulationPanel(currentState.lastEvaluation);
             renderCandidateSelector();
         }
 
@@ -853,36 +673,16 @@
         }
 
         function initUI() {
-            const getPaintColor = c => PAINT_DATA[c]?.hex || '#CCC';
-            
-            elements.paintSlidersContainer.innerHTML = Object.entries(PAINT_DATA).map(([code, p]) => {
-                let styleId = `style-${code}`;
-
-                if (!document.getElementById(styleId)) {
-                  let style = document.createElement('style'); style.id = styleId;
-                  let bd = (code==='W064'||code==='Y74S') ? '#ccc' : '#fff';
-                  style.innerHTML = `#slider${code}::-webkit-slider-thumb{background:${getPaintColor(code)};border-color:${bd};} #slider${code}::-moz-range-thumb{background:${getPaintColor(code)};border-color:${bd};}`;
-                  document.head.appendChild(style);
-                }
-                return `
-                <div class="bg-[#f8faf7] p-3 rounded-lg border border-[#d9e3db] transition-colors hover:border-primary/45">
-                  <div class="flex items-center justify-between mb-3">
-                    <label class="min-w-0 text-sm font-semibold text-slate-700 flex items-center">
-                      <span class="w-4 h-4 rounded-full mr-2 shadow-sm border" style="background:${getPaintColor(code)};border-color:${code==='W064'?'#ddd':'transparent'}"></span>
-                      <span data-i18n-paint="${code}"></span> <span class="text-[10px] text-slate-400 ml-1">(${code})</span>
-                    </label>
-                    <span id="value${code}" class="flex-shrink-0 text-sm font-bold text-primary font-mono bg-white px-2.5 py-1 rounded-md shadow-sm border border-[#d9e3db]">0.00g</span>
-                  </div>
-                  <input type="range" id="slider${code}" min="0" max="${TOTAL_PIGMENT_PER_LITER*VOLUME_FACTORS['20l']}" value="0" data-paint="${code}" step="${MANUAL_STEP_GPL}" class="w-full">
-                  <div id="source${code}" class="mt-2 text-[10px] font-medium text-slate-400 truncate"></div>
-                </div>`;
-            }).join('');
-            
-            setTimeout(() => {
-                if (typeof window.Chart !== 'function') return;
-                paintChart = new window.Chart(elements.paintChart.getContext('2d'), { type: 'doughnut', data: { datasets: [{ borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } } });
-                updatePaintChart();
-            }, 100);
+            elements.paintSlidersContainer.innerHTML = Object.entries(PAINT_DATA).map(([code, paint]) => `
+                <div class="pigment-editor">
+                    <label id="paintLabel${code}" for="slider${code}"><i class="chip" style="--chip:${paint.hex}" aria-hidden="true"></i>
+                        <span data-i18n-paint="${code}"></span><small>${code}</small></label>
+                    <div class="mass-edit"><label for="mass${code}" id="massLabel${code}" data-i18n="mass_input">湿重（克）</label>
+                        <input id="mass${code}" type="number" inputmode="decimal" min="0" data-paint="${code}" aria-labelledby="paintLabel${code} massLabel${code}"></div>
+                    <output for="slider${code} mass${code}" id="value${code}">0.00g</output>
+                    <input type="range" id="slider${code}" min="0" max="${TOTAL_PIGMENT_PER_LITER * VOLUME_FACTORS['20l']}" value="0" data-paint="${code}" step="${MANUAL_STEP_GPL}">
+                    <small id="source${code}"></small>
+                </div>`).join('');
         }
 
         function initRalSelect() {
@@ -890,7 +690,7 @@
             elements.ralSelect.innerHTML = `<option value="" disabled>-- RAL --</option>`;
             const grouped = ralPaintMap.reduce((acc, c) => { const grp = c.ral.split(" ")[1].charAt(0); if (!acc[grp]) acc[grp] = []; acc[grp].push(c); return acc; }, {});
             Object.keys(grouped).sort().forEach(g => {
-                const group = document.createElement('optgroup'); group.label = `${g}000 Series`;
+                const group = document.createElement('optgroup'); group.label = `RAL ${g}000–${g}999`;
                 grouped[g].forEach(c => {
                     const opt = document.createElement('option'); opt.value = c.ral; opt.textContent = `${c.ral} - ${getTargetColorName(c, currentLanguage)}`; group.appendChild(opt);
                 });
@@ -1010,7 +810,7 @@
                         ? ` | ${labels.wetVolumeUnavailable}`
                         : ` | ${labels.wetVolume} ${wetVolume.toFixed(2)}mL @ ${p.density}g/mL (${p.densityUnitStatus === 'estimated_not_measured' ? labels.densityEstimated : labels.densityUnitAssumption})`;
                     if (p.densityMappingStatus === 'provisional_brand_mismatch') t += ` | ${labels.provisionalDensityMapping}`;
-                    if (p.batchNo) t += ` | 批次 ${p.batchNo}`;
+                    if (p.batchNo) t += ` | ${{ zh: "批次", en: "Lot", ja: "ロット" }[currentLanguage]} ${p.batchNo}`;
                     if (p.ci) t += ` | CI ${p.ci}`;
                     if (p.ciSupplierNumber) t += ` | Supplier C.I. No. ${p.ciSupplierNumber}`;
                     if (p.pigmentContent) t += ` | ${formatPigmentContent(code, p)}`;
@@ -1056,6 +856,11 @@
             updatePaintWeights(activeRecipeGpl, dosesLocked);
             renderCandidateSelector();
         });
+        elements.unlockFormulaBtn.addEventListener('click', () => {
+            clearGeneratedCandidates();
+            updatePaintWeights(activeRecipeGpl, false);
+            showNotification(TRANSLATIONS[currentLanguage].unlock_notice);
+        });
         elements.resetFormulaBtn.addEventListener('click', resetAllSliders);
         elements.addFormulaBtn.addEventListener('click', () => {
             clearGeneratedCandidates();
@@ -1064,7 +869,7 @@
                 code, Math.round(dose * 1.05 / MANUAL_STEP_GPL) * MANUAL_STEP_GPL
             ]));
             updatePaintWeights(adjusted, false);
-            showNotification(currentLanguage === 'zh' ? '配方已浓度 +5%' : '+5% Applied');
+            showNotification(TRANSLATIONS[currentLanguage].adjusted);
         });
         elements.generateRecipeBtn.addEventListener('click', generateReferenceRecipe);
         elements.includePendingPurchase.addEventListener('change', () => {
@@ -1072,7 +877,10 @@
         });
         elements.candidateList.addEventListener('click', e => {
             const button = e.target.closest('[data-candidate-id]');
-            if (button) selectGeneratedCandidate(button.dataset.candidateId);
+            if (!button) return;
+            const restoreFocus = document.activeElement === button;
+            selectGeneratedCandidate(button.dataset.candidateId);
+            if (restoreFocus) elements.candidateList.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
         });
         document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => switchLanguage(b.dataset.lang)));
         elements.paintSlidersContainer.addEventListener('input', e => {
@@ -1080,34 +888,54 @@
                 clearGeneratedCandidates();
                 const code = e.target.dataset.paint;
                 const mass = Number(e.target.value);
+                document.getElementById(`mass${code}`).value = e.target.value;
                 if (mass > 0) activeRecipeGpl[code] = mass / currentState.volumeFactor;
                 else delete activeRecipeGpl[code];
                 document.getElementById(`value${code}`).textContent = doseText(code, mass);
                 calculateTotals(); updatePaintChart(); 
             }
         });
+        elements.paintSlidersContainer.addEventListener('change', e => {
+            if (e.target.type !== 'number') return;
+            const field = e.target;
+            const slider = document.getElementById(`slider${field.dataset.paint}`);
+            if (!field.validity.valid) {
+                showNotification(field.validationMessage, 'error');
+                field.value = slider.value;
+                return;
+            }
+            slider.value = field.value || '0';
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+        });
         elements.exportRecipeBtn.addEventListener('click', () => {
-            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([getRecipeText()], {type:'text/plain'})); a.download=`${currentState.ral?.ral || 'Recipe'}.txt`; a.click();
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([getRecipeText()], {type:'text/plain'})); a.download=`${currentState.ral?.ral || 'Recipe'}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         });
         elements.copyRecipeBtn.addEventListener('click', async () => {
-            try { await navigator.clipboard.writeText(getRecipeText()); showNotification(currentLanguage === 'zh' ? '已复制到剪贴板' : 'Copied'); } catch { showNotification('复制失败','error'); }
+            try { await navigator.clipboard.writeText(getRecipeText()); showNotification(TRANSLATIONS[currentLanguage].copied); } catch { showNotification(TRANSLATIONS[currentLanguage].copy_failed, 'error'); }
         });
         
         elements.ralSearch.addEventListener('input', e => {
-            const term = e.target.value.toLowerCase();
-            if(!term){ elements.searchSuggestions.classList.add('hidden'); return; }
-            const res = ralPaintMap.filter(c => c.ral.toLowerCase().includes(term) || c.name_en.toLowerCase().includes(term) || (c.name_zh && c.name_zh.includes(term)));
-            elements.searchSuggestions.innerHTML = res.slice(0, 8).map(c => `
-                <div class="p-3 hover:bg-slate-50 cursor-pointer text-sm font-semibold border-b border-[#d9e3db] flex items-center gap-3" data-ral="${c.ral}">
-                    <div class="w-5 h-5 rounded border shadow-sm flex-shrink-0" style="background-color:${c.hex}"></div>
-                    <div class="min-w-0 flex-1 truncate">${c.ral} <span class="text-slate-400 font-normal ml-1">${getTargetColorName(c, currentLanguage)}</span></div>
-                </div>`).join('');
+            const term = e.target.value.trim().toLowerCase();
+            if (!term) { elements.searchSuggestions.classList.add('hidden'); return; }
+            const matches = ralPaintMap.filter(color => [color.ral, color.name_en, color.name_zh, color.name_ja].some(name => name?.toLowerCase().includes(term))).slice(0, 8);
+            elements.searchSuggestions.innerHTML = matches.map(color =>
+                `<button type="button" class="search-result" data-ral="${color.ral}"><i style="--chip:${color.hex}" aria-hidden="true"></i><b>${color.ral}</b><small>${getTargetColorName(color, currentLanguage)}</small></button>`
+            ).join('') || `<p class="no-results">${TRANSLATIONS[currentLanguage].no_matches}</p>`;
             elements.searchSuggestions.classList.remove('hidden');
+        });
+        elements.ralSearch.parentElement.addEventListener('keydown', e => {
+            if (elements.searchSuggestions.classList.contains('hidden')) return;
+            const buttons = [...elements.searchSuggestions.querySelectorAll('button')];
+            const index = buttons.indexOf(e.target);
+            if (e.key === 'ArrowDown') { e.preventDefault(); buttons[Math.min(index + 1, buttons.length - 1)]?.focus(); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); (buttons[index - 1] || elements.ralSearch).focus(); }
+            if (e.key === 'Enter' && e.target === elements.ralSearch) { e.preventDefault(); buttons[0]?.click(); }
+            if (e.key === 'Escape') { elements.searchSuggestions.classList.add('hidden'); elements.ralSearch.focus(); }
         });
         elements.searchSuggestions.addEventListener('click', e => {
             const el = e.target.closest('[data-ral]'); if(!el) return;
             const d = ralPaintMap.find(c => c.ral === el.dataset.ral);
-            if(d) { elements.ralSelect.value = d.ral; elements.ralSelect.dispatchEvent(new Event('change')); elements.searchSuggestions.classList.add('hidden'); elements.ralSearch.value=''; }
+            if(d) { elements.ralSelect.value = d.ral; elements.ralSelect.dispatchEvent(new Event('change')); elements.searchSuggestions.classList.add('hidden'); elements.ralSearch.value=''; elements.ralSearch.focus(); }
         });
         document.addEventListener('click', e => { if (!elements.ralSearch.parentElement.contains(e.target)) elements.searchSuggestions.classList.add('hidden');});
         
@@ -1124,6 +952,7 @@
         // 初始化载入
         initUI(); switchLanguage('zh'); 
         activateColorSelection(ralPaintMap.find(r => r.ral === 'RAL 1021') || ralPaintMap[0]);
+        generateReferenceRecipe(false);
     });
   </script>
 </body>

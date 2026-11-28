@@ -79,14 +79,16 @@ def test_workflow():
         else:
             raise AssertionError("No half-grid dose in representative targets")
 
-        before_volume = page.locator("[data-candidate-id][aria-pressed=true]").inner_text()
-        candidate_de = before_volume.split("两遍模型 dE: ")[1].split()[0]
+        candidate_de = page.locator("[data-candidate-id][aria-pressed=true]").get_attribute("data-candidate-de")
         volume.select_option("50ml")
+        assert page.locator("#selectedDE").inner_text() == candidate_de
+        page.locator("#modelDetails > summary").click()
         note = page.locator("#simulationNote").inner_text()
         assert f"黑底两遍dE2000={candidate_de}，" in note, (candidate_de, note, original)
         expected = {code: dose / 20 for code, dose in original.items()}
         assert masses(page) == expected
         assert Decimal(page.locator("#totalPigmentWeight").inner_text().rstrip("g")) == sum(expected.values())
+        page.locator("#manualDetails > summary").click()
         for language in ("en", "ja", "zh"):
             page.locator(f".lang-btn[data-lang='{language}']").click()
             text = exported_recipe(page)
